@@ -39,7 +39,11 @@ On every other device: install the app, choose the same `google-services.json`, 
 
 ### 3. Sync
 
-Press **Sync now**. It uploads this device's data and merges in what changed on your other devices. To move a change from phone A to phone B: **Sync now** on A, then on B.
+Press **Sync now**, or the **Sync** button at the top of the home screen. That button shows **Sync now** with a dot whenever this device has changes that haven't been synced yet.
+
+Reminders, because sync is manual:
+- **Android:** pressing Back to leave the app with unsynced changes asks whether to sync first. If you leave the app another way (Home button, switching apps), a notification reminds you; tapping it opens the sync page.
+- **Web:** closing or reloading the tab with unsynced changes shows the browser's "Leave site?" warning. It uploads this device's data and merges in what changed on your other devices. To move a change from phone A to phone B: **Sync now** on A, then on B.
 
 Optional, once your account exists: stop anyone else registering in your project at Firebase console → Authentication → Settings → User actions → untick **Enable create (sign-up)**.
 
@@ -73,7 +77,11 @@ All your devices need this version before syncing, because card settings are new
 
 **Speaking:** press the microphone and say the same thing, in English or Hinglish. The app reads the entry back ("Add ₹300 for Zomato under Dining? Say yes or no") and listens: say "yes", "haan", "theek hai" to add, or "no", "nahi", "cancel" to skip. You can always tap the buttons instead. Voice language and the spoken confirmation can be changed in the assistant's settings.
 
-**Shortcut:** add the **Add by Voice** widget to your home screen (long-press the home screen → Widgets → Cashew), or long-press the app icon and choose **Add by voice**. Either opens the assistant already listening.
+**Asking about your money:** ask things like "Show my monthly analysis", "What was my biggest spend?", "How much did I spend on food this month?" or "Zomato pe kitna gaya?". The answer card shows the total, a few insights (compared with the period before, top category, biggest spend, most frequent payee), a breakdown, and the matching payments; tap a payment to open it. A broad word like "food" covers every matching category and subcategory. The AI only works out the question; the totals are calculated on your phone, and your transactions are never sent to the AI.
+
+**When it isn't sure:** if a payment could fit more than one category (Blinkit: Groceries or Dining?), the card shows those categories as buttons, plus **Other…** for the full list. By voice, it asks which one. You can also tap the category or account on any card to change it before adding.
+
+**Shortcut:** the ✨ button next to + on the home screen opens the assistant (long-press it to start listening straight away). You can also add the **Add by Voice** widget to your home screen (long-press the home screen → Widgets → Cashew), or long-press the app icon and choose **Add by voice**. Either opens the assistant already listening.
 
 Entries go to the account selected on Home unless you name one ("Zomato 300 on HDFC card"). Once a payee has been added under a category, the same payee goes there again next time.
 

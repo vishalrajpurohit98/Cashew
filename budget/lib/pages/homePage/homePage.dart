@@ -31,6 +31,7 @@ import 'package:budget/widgets/transactionEntry/swipeToSelectTransactions.dart';
 import 'package:budget/widgets/viewAllTransactionsButton.dart';
 import 'package:budget/widgets/navigationSidebar.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:budget/widgets/homeSyncButton.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/widgets/scrollbarWrap.dart';
 import 'package:budget/widgets/slidingSelectorIncomeExpense.dart';
@@ -273,6 +274,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                 ),
                               )
                             : SizedBox.shrink(),
+                        // Sync is manual: keep it one tap away
+                        if (!useSmallBanner) Spacer(),
+                        HomeSyncButton(),
                         Tooltip(
                           message: "edit-home".tr(),
                           child: IconButton(

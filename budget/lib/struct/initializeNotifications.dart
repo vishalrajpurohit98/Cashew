@@ -1,3 +1,4 @@
+import 'package:budget/pages/firebaseSyncPage.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -83,6 +84,10 @@ Future<bool> runNotificationPayLoads(context) async {
       context,
       UpcomingOverdueTransactions(overdueTransactions: null),
     );
+    return true;
+  } else if (notificationPayload == "syncPending") {
+    pushRoute(context, FirebaseSyncPage());
+    notificationPayload = "";
     return true;
   } else if (notificationPayload?.split("?")[0] == "openTransaction") {
     Uri notificationPayloadUri = Uri.parse(notificationPayload ?? "");

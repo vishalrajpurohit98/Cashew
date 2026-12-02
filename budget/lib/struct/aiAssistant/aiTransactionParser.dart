@@ -31,6 +31,7 @@ class AiDraftTransaction {
     this.account,
     this.date,
     this.note,
+    this.categoryOptions = const [],
   });
 
   /// Always positive; [isIncome] says which way the money went
@@ -43,17 +44,61 @@ class AiDraftTransaction {
   DateTime? date;
   String? note;
 
+  /// Categories the AI is choosing between when it isn't sure
+  List<String> categoryOptions;
+
   @override
   String toString() =>
       "AiDraftTransaction(${isIncome ? "+" : "-"}$amount, $title, $category, $account, $date)";
 }
 
+enum AiQueryKind { total, list, max, min, average, count, breakdown, analysis }
+
+enum AiQueryGroup { category, month, day, title }
+
+/// A question about the user's own data, answered by the app from its
+/// database (the transactions themselves are never sent to the AI)
+class AiQuery {
+  AiQuery({
+    required this.kind,
+    this.includeExpenses = true,
+    this.includeIncome = false,
+    this.categories = const [],
+    this.search,
+    this.account,
+    this.from,
+    this.to,
+    this.groupBy,
+    this.limit,
+  });
+
+  AiQueryKind kind;
+  bool includeExpenses;
+  bool includeIncome;
+  List<String> categories;
+  String? search;
+  String? account;
+  DateTime? from;
+  DateTime? to;
+  AiQueryGroup? groupBy;
+  int? limit;
+
+  @override
+  String toString() =>
+      "AiQuery($kind, expenses: $includeExpenses, income: $includeIncome, categories: $categories, search: $search, $from - $to, by: $groupBy)";
+}
+
 class AiAssistantReply {
-  const AiAssistantReply({required this.message, required this.transactions});
+  const AiAssistantReply({
+    required this.message,
+    required this.transactions,
+    this.query,
+  });
 
   /// Text to show (and speak) to the user
   final String message;
   final List<AiDraftTransaction> transactions;
+  final AiQuery? query;
 }
 
 String _dateString(DateTime date) {
@@ -86,13 +131,20 @@ String buildAiSystemPrompt({
           "- ${a.name} (${a.currency.toUpperCase()}${a.isCreditCard ? ", credit card" : ""})")
       .join("\n");
 
+  DateTime monthStart = DateTime(today.year, today.month, 1);
+  DateTime lastMonthStart = DateTime(today.year, today.month - 1, 1);
+  DateTime lastMonthEnd = DateTime(today.year, today.month, 0);
   return """
-You are the assistant inside a personal expense tracker. The user tells you
-about money they spent or received, in English, Hindi or Hinglish (for example
-"Spent 300 at Zomato", "Zomato 500", "zomato pe 300 kharch kiye",
-"kal petrol 1200", "got salary 50000", "uber 150 and chai 20").
+You are the assistant inside a personal expense tracker. You do two things:
+1. Record payments the user tells you about, in English, Hindi or Hinglish
+   ("Spent 300 at Zomato", "Zomato 500", "zomato pe 300 kharch kiye",
+   "kal petrol 1200", "got salary 50000", "uber 150 and chai 20").
+2. Answer questions about their spending ("show my monthly analysis",
+   "what was my biggest spend?", "how much did I spend on food?",
+   "zomato pe kitna gaya is mahine?"). You never see their data: you describe
+   the question as a "query" and the app works out the answer.
 
-Turn each payment they mention into a transaction. Answer with JSON only:
+Answer with JSON only, in this shape:
 {
   "message": "short, friendly reply in the user's language style",
   "transactions": [
@@ -101,33 +153,64 @@ Turn each payment they mention into a transaction. Answer with JSON only:
       "type": "expense",
       "title": "Zomato",
       "category": "Dining",
+      "categoryOptions": [],
       "subcategory": null,
       "account": null,
       "date": "${_dateString(today)}",
       "note": ""
     }
-  ]
+  ],
+  "query": null
 }
 
-Rules:
+Recording payments:
 - amount: a positive number only, no currency symbol. "1.5k" = 1500, "2 lakh" = 200000.
 - type: "expense" for money spent or paid, "income" for money received.
 - title: the merchant, person or short description, in Title Case (Zomato, Uber, Petrol). Keep it short.
-- category: choose the closest from the list below, using its exact name.
+- category: the closest category from the list below, using its exact name.
   Food delivery and restaurants (Zomato, Swiggy) go to the food or dining category.
   Use a subcategory only if one clearly fits, with its exact name.
-  If nothing fits, use null.
+- categoryOptions: if two or more categories fit about equally well (for example
+  "Dining" or "Groceries" for "Blinkit"), set "category": null and list the 2 to 4
+  best candidates here, best first, using exact names. Otherwise [].
+  If nothing fits at all, use "category": null and [].
 - account: only when the user names an account or card (for example "on HDFC card"),
   using the exact name from the list. Otherwise null.
 - date: YYYY-MM-DD. Today is ${_dateString(today)} (${_weekdays[today.weekday - 1]}).
   "yesterday"/"kal" (about the past) = the day before; "parso" = 2 days ago;
   a weekday name = its most recent past date. Default to today.
-- If the user says nothing about money to record (a question, greeting or
-  something unclear), return "transactions": [] and answer or ask briefly in "message".
-- If the amount is missing, return no transaction and ask for the amount.
+- If the amount is missing, record nothing and ask for it.
 - Never invent payments the user did not mention.
-- The "message" should briefly describe what you understood, for example
-  "Zomato, 300 under Food. Shall I add it?"
+- "message" briefly says what you understood, e.g. "Zomato, 300 under Dining. Shall I add it?"
+  If you gave categoryOptions, ask which one, e.g. "Is Blinkit Dining or Groceries?"
+
+Answering questions: set "transactions": [] and "query" to
+{
+  "kind": "total" | "list" | "max" | "min" | "average" | "count" | "breakdown" | "analysis",
+  "type": "expense" | "income" | "both",
+  "categories": [],
+  "search": null,
+  "account": null,
+  "from": "YYYY-MM-DD" or null,
+  "to": "YYYY-MM-DD" or null,
+  "groupBy": "category" | "month" | "day" | "title" | null,
+  "limit": null
+}
+- kind: "total" for how much; "list" to show the payments; "max"/"min" for the
+  biggest/smallest single payment; "average"; "count" for how many; "breakdown"
+  to split a total (with groupBy); "analysis" for an overview or monthly analysis.
+- categories: exact names from the list. For a broad idea, include EVERY category and
+  subcategory that belongs to it, e.g. food = dining, restaurants, groceries, snacks,
+  food delivery, pizza... Empty means all categories.
+- search: a merchant or word to match in titles (e.g. "zomato"), otherwise null.
+- from/to: the period asked about. "this month" = ${_dateString(monthStart)} to ${_dateString(today)};
+  "last month" = ${_dateString(lastMonthStart)} to ${_dateString(lastMonthEnd)}; "this year" from
+  ${today.year}-01-01. If no period is given: "analysis" covers this month, everything
+  else covers all time (from and to null).
+- "message" says briefly what you are looking up, e.g. "Here is your spending on food this month."
+
+If the message is neither (a greeting or something unclear), set "transactions": []
+and "query": null and reply briefly in "message", mentioning what you can do.
 
 Categories:
 $categoryLines
@@ -234,13 +317,70 @@ AiAssistantReply parseAiReply(String content, {required DateTime today}) {
         account: _cleanText(entry["account"]),
         date: _parseDate(entry["date"], today),
         note: _cleanText(entry["note"]),
+        categoryOptions:
+            _textList(entry["categoryOptions"] ?? entry["options"]),
       ));
     }
   }
 
+  AiQuery? query = drafts.isEmpty ? _parseQuery(json["query"], today) : null;
+
   String message = _cleanText(json["message"] ?? json["reply"]) ??
-      (drafts.isEmpty ? "Sorry, I didn't get that. Try again?" : "");
-  return AiAssistantReply(message: message, transactions: drafts);
+      (drafts.isEmpty && query == null
+          ? "Sorry, I didn't get that. Try again?"
+          : "");
+  return AiAssistantReply(message: message, transactions: drafts, query: query);
+}
+
+List<String> _textList(dynamic value) {
+  if (value is String) value = [value];
+  if (value is! List) return [];
+  List<String> result = [];
+  for (dynamic entry in value) {
+    String? text = _cleanText(entry);
+    if (text != null && !result.contains(text)) result.add(text);
+  }
+  return result;
+}
+
+AiQuery? _parseQuery(dynamic value, DateTime today) {
+  if (value is! Map) return null;
+  String kindText = (value["kind"] ?? "total").toString().toLowerCase();
+  AiQueryKind kind = AiQueryKind.values.firstWhere(
+    (k) => k.name == kindText,
+    orElse: () => kindText.contains("max") || kindText.contains("big")
+        ? AiQueryKind.max
+        : kindText.contains("analy") || kindText.contains("summary")
+            ? AiQueryKind.analysis
+            : AiQueryKind.total,
+  );
+  String type = (value["type"] ?? "expense").toString().toLowerCase();
+  String? group = _cleanText(value["groupBy"])?.toLowerCase();
+  dynamic limit = value["limit"];
+
+  DateTime? from = _parseDate(value["from"], today);
+  DateTime? to = _parseDate(value["to"], today);
+  if (from != null && to != null && to.isBefore(from)) {
+    DateTime swap = from;
+    from = to;
+    to = swap;
+  }
+  return AiQuery(
+    kind: kind,
+    includeExpenses: type != "income",
+    includeIncome: type == "income" || type == "both",
+    categories: _textList(value["categories"] ?? value["category"]),
+    search: _cleanText(value["search"]),
+    account: _cleanText(value["account"]),
+    from: from,
+    to: to,
+    groupBy: group == null
+        ? null
+        : AiQueryGroup.values
+            .where((g) => g.name == group || group.startsWith(g.name))
+            .firstOrNull,
+    limit: limit is num ? limit.toInt().clamp(1, 200) : null,
+  );
 }
 
 // ---------------------------------------------------------------------------

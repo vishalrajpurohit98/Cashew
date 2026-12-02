@@ -1,3 +1,6 @@
+import 'package:budget/struct/firebaseSync.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
+import 'package:budget/struct/syncPending.dart';
 import 'package:animations/animations.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/initializeDefaultDatabase.dart';
@@ -239,7 +242,9 @@ class HandleWillPopScope extends StatelessWidget {
         // Allow the back button to exit the app when on home
         if (notEmpty <= 0) {
           if (pageNavigationFrameworkKey.currentState?.currentPage == 0) {
-            return true;
+            // Unsynced changes: ask first
+            return await confirmLeavingWithPendingSync(context,
+                syncNow: () => runFirebaseSyncWithFeedback(context));
           } else {
             // Allow back button deselect a selected category first on All Spending page
             if (pageNavigationFrameworkKey.currentState?.currentPage == 7 &&
@@ -458,7 +463,9 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       print("Entire app loaded");
 
-      // No automatic sync after changes: sync is manual only in this build
+      // No automatic sync after changes: sync is manual only in this build.
+      // Changes are tracked so the app can remind you to sync.
+      startTrackingSyncPending();
 
       if (kIsWeb) {
         // On web, disable the browser's context menu since this example uses a custom
@@ -507,15 +514,41 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
             bottom: getHeightNavigationSidebar(context) + 15,
             end: 15,
           ),
-          child: AnimateFAB(
-            key: ValueKey(1),
-            fab: AddFAB(
-              tooltip: "add-transaction".tr(),
-              openPage: AddTransactionPage(
-                routesToPopAfterDelete: RoutesToPopAfterDelete.None,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // AI assistant, next to the add button on the home page
+              AnimateFAB(
+                key: ValueKey(2),
+                fab: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12, bottom: 4),
+                  child: FAB(
+                    tooltip: "AI Assistant",
+                    iconData: Icons.auto_awesome_rounded,
+                    openPage: AiAssistantPage(),
+                    onLongPress: () => pushRoute(
+                        context, AiAssistantPage(startListening: true)),
+                    fabSize: 52,
+                    borderRadius: 16,
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    colorIcon:
+                        Theme.of(context).colorScheme.onSecondaryContainer,
+                  ),
+                ),
+                condition: currentPage == 0,
               ),
-            ),
-            condition: [0, 1, 2, 14].contains(currentPage),
+              AnimateFAB(
+                key: ValueKey(1),
+                fab: AddFAB(
+                  tooltip: "add-transaction".tr(),
+                  openPage: AddTransactionPage(
+                    routesToPopAfterDelete: RoutesToPopAfterDelete.None,
+                  ),
+                ),
+                condition: [0, 1, 2, 14].contains(currentPage),
+              ),
+            ],
           ),
         ),
       ),

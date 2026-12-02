@@ -44,7 +44,7 @@ jobs:
         run: flutter pub get
 
       - name: Run tests
-        run: flutter test test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart
+        run: flutter test test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart test/ai_analytics_test.dart
 
       # The site lives in a sub folder named after the repository
       - name: Build web app

@@ -1,11 +1,16 @@
 import 'package:budget/database/tables.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:budget/pages/addTransactionPage.dart';
+import 'package:budget/functions.dart';
+import 'package:budget/struct/aiAssistant/aiAnalytics.dart';
 import 'package:budget/struct/aiAssistant/aiClient.dart';
+import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/aiAssistant/aiTransactionParser.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/transactionEntry/transactionEntry.dart';
 
+export 'package:budget/struct/aiAssistant/aiAnalytics.dart';
 export 'package:budget/struct/aiAssistant/aiClient.dart';
 export 'package:budget/struct/aiAssistant/aiTransactionParser.dart';
 
@@ -94,8 +99,12 @@ class AiResolvedTransaction {
   AiDraftStatus status = AiDraftStatus.pending;
   Transaction? added;
 
+  /// Categories to choose from when the AI wasn't sure
+  List<TransactionCategory> options = [];
+
   bool get isPending => status == AiDraftStatus.pending;
   bool get canAdd => category != null && wallet != null;
+  bool get needsCategoryChoice => category == null;
 
   String get categoryLabel {
     if (category == null) return "No category";
@@ -188,7 +197,22 @@ Future<AiResolvedTransaction> resolveDraft(
     subcategory = await database.getRelatingCategory(draft.subcategory!,
         onlySubCategories: true, mainCategoryPkMustBe: category.categoryPk);
   }
-  if (category == null) {
+  List<TransactionCategory> options = [];
+  if (category == null && draft.categoryOptions.isNotEmpty) {
+    for (String name in draft.categoryOptions) {
+      TransactionCategory? option =
+          await database.getRelatingCategory(name, onlySubCategories: false);
+      if (option != null &&
+          !options.any((o) => o.categoryPk == option.categoryPk))
+        options.add(option);
+    }
+    // Only one of the AI's options exists here: that's the answer
+    if (options.length == 1) {
+      category = options.first;
+      options = [];
+    }
+  }
+  if (category == null && options.isEmpty) {
     TransactionCategory? similar =
         await _categoryFromTitle(draft.title, exactOnly: false);
     if (similar?.mainCategoryPk != null) {
@@ -209,8 +233,8 @@ Future<AiResolvedTransaction> resolveDraft(
 
   DateTime now = DateTime.now();
   DateTime day = draft.date ?? now;
-  DateTime date = DateTime(day.year, day.month, day.day, now.hour, now.minute,
-      now.second);
+  DateTime date =
+      DateTime(day.year, day.month, day.day, now.hour, now.minute, now.second);
 
   return AiResolvedTransaction(
     draft: draft,
@@ -218,13 +242,149 @@ Future<AiResolvedTransaction> resolveDraft(
     subcategory: subcategory,
     wallet: wallet,
     date: date,
-  );
+  )..options = options;
 }
 
 class AiTurnResult {
-  AiTurnResult(this.message, this.transactions);
+  AiTurnResult(this.message, this.transactions, {this.analytics});
   final String message;
   final List<AiResolvedTransaction> transactions;
+  final AiAnalyticsAnswer? analytics;
+}
+
+class AiAnalyticsAnswer {
+  AiAnalyticsAnswer(this.result, this.transactionsById, {this.note});
+  final AnalyticsResult result;
+  final Map<String, Transaction> transactionsById;
+
+  /// Something worth telling the user about how the question was read
+  final String? note;
+}
+
+String _mainCurrencyMoney(AllWallets allWallets, double amount) =>
+    convertToMoney(allWallets, amount);
+
+/// Answers a spending question from the database on this device
+Future<AiAnalyticsAnswer> runAiQuery(
+    AiQuery query, AllWallets allWallets) async {
+  List<TransactionCategory> allCategories =
+      await database.getAllCategories(includeSubCategories: true);
+  Map<String, TransactionCategory> categoryByPk = {
+    for (TransactionCategory c in allCategories) c.categoryPk: c
+  };
+
+  // Match category names, including every subcategory of a main category
+  Set<String> mainPks = {};
+  Set<String> subPks = {};
+  List<String> unmatched = [];
+  for (String name in query.categories) {
+    String wanted = name.trim().toLowerCase();
+    List<TransactionCategory> found = allCategories
+        .where((c) => c.name.trim().toLowerCase() == wanted)
+        .toList();
+    if (found.isEmpty)
+      found = allCategories
+          .where((c) =>
+              c.name.toLowerCase().contains(wanted) ||
+              (c.name.length > 3 && wanted.contains(c.name.toLowerCase())))
+          .toList();
+    if (found.isEmpty) unmatched.add(name);
+    for (TransactionCategory c in found) {
+      if (c.mainCategoryPk == null) {
+        mainPks.add(c.categoryPk);
+      } else {
+        subPks.add(c.categoryPk);
+      }
+    }
+  }
+  String? search = query.search;
+  String? note;
+  if (query.categories.isNotEmpty && mainPks.isEmpty && subPks.isEmpty) {
+    // No such category: look for the word in titles instead
+    search ??= unmatched.first;
+    note = "No category is called \"" +
+        unmatched.first +
+        "\", so this shows payments with it in the title.";
+  }
+
+  TransactionWallet? wallet;
+  if (query.account != null)
+    wallet = await database.getRelatingWallet(query.account!);
+
+  DateTime now = DateTime.now();
+  DateTime? from = query.from;
+  DateTime? to = query.to;
+  if (query.kind == AiQueryKind.analysis && from == null) {
+    from = DateTime(now.year, now.month, 1);
+    to ??= DateTime(now.year, now.month, now.day);
+  }
+  ({DateTime from, DateTime to})? previous =
+      query.kind == AiQueryKind.analysis ? previousPeriod(from, to) : null;
+
+  Map<String, Transaction> byId = {};
+  Future<List<AnalyticsEntry>> load(DateTime? start, DateTime? end) async {
+    final select = database.select(database.transactions)
+      ..where((t) {
+        Expression<bool> condition =
+            t.paid.equals(true) & t.categoryFk.equals("0").not();
+        if (start != null)
+          condition = condition &
+              t.dateCreated.isBiggerOrEqualValue(
+                  DateTime(start.year, start.month, start.day));
+        if (end != null)
+          condition = condition &
+              t.dateCreated.isSmallerThanValue(
+                  DateTime(end.year, end.month, end.day + 1));
+        return condition;
+      });
+    List<Transaction> rows = await select.get();
+    List<AnalyticsEntry> entries = [];
+    for (Transaction t in rows) {
+      // Loans and money lent or borrowed are not spending
+      if (t.objectiveLoanFk != null ||
+          t.type == TransactionSpecialType.credit ||
+          t.type == TransactionSpecialType.debt) continue;
+      byId[t.transactionPk] = t;
+      TransactionCategory? category = categoryByPk[t.categoryFk];
+      TransactionCategory? sub =
+          t.subCategoryFk == null ? null : categoryByPk[t.subCategoryFk];
+      entries.add(AnalyticsEntry(
+        id: t.transactionPk,
+        title: t.name.trim() == "" ? (category?.name ?? "") : t.name,
+        amount: t.amount *
+            amountRatioToPrimaryCurrencyGivenPk(allWallets, t.walletFk),
+        date: t.dateCreated,
+        categoryPk: t.categoryFk,
+        categoryName: category?.name ?? "Other",
+        subCategoryPk: t.subCategoryFk,
+        subCategoryName: sub?.name,
+        walletPk: t.walletFk,
+      ));
+    }
+    return entries;
+  }
+
+  List<AnalyticsEntry> entries = await load(from, to);
+  List<AnalyticsEntry> previousEntries =
+      previous == null ? [] : await load(previous.from, previous.to);
+
+  AnalyticsResult result = runAnalytics(
+    query: query,
+    filter: AnalyticsFilter(
+      mainCategoryPks: mainPks,
+      subCategoryPks: subPks,
+      search: search,
+      walletPk: wallet?.walletPk,
+      from: from,
+      to: to,
+      includeExpenses: query.includeExpenses,
+      includeIncome: query.includeIncome,
+    ),
+    allEntries: entries,
+    previousPeriodEntries: previousEntries,
+    money: (amount) => _mainCurrencyMoney(allWallets, amount),
+  );
+  return AiAnalyticsAnswer(result, byId, note: note);
 }
 
 /// Sends one message (with the recent conversation for context) to the AI
@@ -235,7 +395,8 @@ Future<AiTurnResult> askAiAssistant({
   required AllWallets allWallets,
 }) async {
   if (!AiSettings.isConfigured)
-    throw AiException("Set up the AI assistant first: choose a provider, add your API key and pick a model.");
+    throw AiException(
+        "Set up the AI assistant first: choose a provider, add your API key and pick a model.");
   if (allWallets.list.isEmpty) throw AiException("Add an account first");
 
   AiProvider provider = AiSettings.provider;
@@ -252,7 +413,23 @@ Future<AiTurnResult> askAiAssistant({
     for (AiDraftTransaction draft in reply.transactions)
       await resolveDraft(draft, allWallets),
   ];
-  return AiTurnResult(reply.message, resolved);
+  AiAnalyticsAnswer? analytics;
+  if (reply.query != null)
+    analytics = await runAiQuery(reply.query!, allWallets);
+  return AiTurnResult(reply.message, resolved, analytics: analytics);
+}
+
+/// Subcategories of [category], for picking one after the category
+Future<List<TransactionCategory>> subcategoriesOf(
+        TransactionCategory category) =>
+    database.getAllSubCategoriesOfMainCategory(category.categoryPk);
+
+Future<List<TransactionCategory>> mainCategoriesFor(
+    {required bool income}) async {
+  List<TransactionCategory> all = await database.getAllCategories();
+  List<TransactionCategory> matching =
+      all.where((c) => c.income == income).toList();
+  return matching.isEmpty ? all : matching;
 }
 
 /// Saves a confirmed draft as a transaction

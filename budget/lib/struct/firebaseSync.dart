@@ -1,3 +1,4 @@
+import 'package:budget/struct/syncPending.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -412,6 +413,7 @@ Future<FirebaseSyncResult> runFirebaseSync(BuildContext context) async {
       updateGlobalState: getIsFullScreen(context) ? true : false,
     );
 
+    markSyncPendingCleared();
     return FirebaseSyncResult(
       uploaded: uploaded,
       devicesMerged: devicesMerged.length,

@@ -1,3 +1,4 @@
+import 'package:budget/struct/syncPending.dart';
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/accountsPage.dart';
@@ -147,6 +148,9 @@ class App extends StatelessWidget {
           updateGlobalAppLifecycleState: true,
           onAppResume: () async {
             await setHighRefreshRate();
+          },
+          onAppPaused: () {
+            remindAboutPendingSyncInBackground();
           },
           child: InitializeBiometrics(
             child: InitializeNotificationService(
