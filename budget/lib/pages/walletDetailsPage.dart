@@ -45,6 +45,8 @@ import 'package:budget/widgets/util/sliverPinnedOverlapInjector.dart';
 import 'package:budget/widgets/util/widgetSize.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:budget/struct/creditCards.dart';
+import 'package:budget/widgets/creditCardWidgets.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/widgets/viewAllTransactionsButton.dart';
@@ -698,11 +700,25 @@ class WalletDetailsPageState extends State<WalletDetailsPage>
     //     cycleSettingsExtension: "",
     //     selectedDateTimeRange: selectedDateTimeRange));
 
+    TransactionWallet? latestWallet = widget.wallet == null
+        ? null
+        : Provider.of<AllWallets>(context)
+                .indexedByPk[widget.wallet!.walletPk] ??
+            widget.wallet;
     List<Widget> currentTabPage = [
       SliverToBoxAdapter(
         child: Column(
           children: [
             SizedBox(height: 10),
+            if (isCreditCard(latestWallet))
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: 13 + getHorizontalPaddingConstrained(context),
+                  end: 13 + getHorizontalPaddingConstrained(context),
+                  bottom: 13,
+                ),
+                child: CreditCardSummary(card: latestWallet!),
+              ),
             if (widget.wallet == null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: 13),

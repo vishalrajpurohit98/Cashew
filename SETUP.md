@@ -43,6 +43,28 @@ Press **Sync now**. It uploads this device's data and merges in what changed on 
 
 Optional, once your account exists: stop anyone else registering in your project at Firebase console → Authentication → Settings → User actions → untick **Enable create (sign-up)**.
 
+### 4. Credit cards
+
+Make a card its own account: **More → Accounts → +**, name it, and switch on **Credit card**. Then set:
+
+- **Credit limit**
+- **Bill date:** the day of the month the bill is generated (1 to 31; in shorter months the last day is used)
+- **Buffer days:** how many days after the bill date the payment is due
+- **Owed now:** for a card you already use, the amount you owe today
+
+Add purchases as normal expenses on the card account. A purchase belongs to the bill generated on or after its date, so one made on the bill date itself is on that day's bill. Purchases still count in your spending and budgets on the day you made them.
+
+The card's bill shows at the top of **More → Scheduled** and on the card's account page: the amount due and its due date (red once overdue), what is not billed yet, the total owed and the available limit.
+
+**Pay bill** records a payment:
+
+- **From my account:** the money moves from that account to the card, as a transfer, so it is not counted as spending twice.
+- **Paid by someone else:** the card is cleared without any of your accounts changing, and it is not counted as income. Switch on **I owe them this money** to also add it under **Loans → Long Term** as borrowed from that person; record repaying them there. Payments by the same person are added to the same loan.
+
+Paying the bill restores the available limit by that amount, and paying everything owed brings it back to the full limit. Payments and refunds go against the latest bill first.
+
+All your devices need this version before syncing, because card settings are new data.
+
 ---
 
 ## B. Build it on GitHub (optional)

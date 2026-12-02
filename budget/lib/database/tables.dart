@@ -26,7 +26,7 @@ import 'package:budget/pages/activityPage.dart';
 import 'package:flutter/material.dart' show RangeValues;
 part 'tables.g.dart';
 
-int schemaVersionGlobal = 46;
+int schemaVersionGlobal = 47;
 
 // To update and migrate the database, check the README
 
@@ -265,6 +265,11 @@ class Wallets extends Table {
       .nullable()
       .withDefault(const Constant(null))
       .map(const HomePageWidgetDisplayListInColumnConverter())();
+  // Credit card settings. An account is a credit card when billDay is set.
+  // See struct/creditCardBilling.dart
+  RealColumn get creditLimit => real().nullable()();
+  IntColumn get billDay => integer().nullable()(); // 1 to 31
+  IntColumn get billBufferDays => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {walletPk};
@@ -1162,6 +1167,24 @@ class FinanceDatabase extends _$FinanceDatabase {
                 print(
                     "Migration Error: Error creating column objectives.type " +
                         e.toString());
+              }
+            },
+            from46To47: (m, schema) async {
+              print("46 to 47");
+              // Credit card settings on accounts
+              for (final column in [
+                schema.wallets.creditLimit,
+                schema.wallets.billDay,
+                schema.wallets.billBufferDays,
+              ]) {
+                try {
+                  await m.addColumn(schema.wallets, column);
+                } catch (e) {
+                  print("Migration Error: Error creating column wallets." +
+                      column.name +
+                      " " +
+                      e.toString());
+                }
               }
             },
           ),
@@ -6762,6 +6785,15 @@ class FinanceDatabase extends _$FinanceDatabase {
           .watchSingle());
     }
     return totalTotalWithCountStream(mergedStreams);
+  }
+
+  // Everything that counts towards a credit card account's balance, oldest
+  // first. Used by struct/creditCards.dart to work out the bills.
+  Stream<List<Transaction>> watchCreditCardEntries(String walletPk) {
+    return (select(transactions)
+          ..where((t) => t.walletFk.equals(walletPk) & t.paid.equals(true))
+          ..orderBy([(t) => OrderingTerm.asc(t.dateCreated)]))
+        .watch();
   }
 
   Stream<double?> watchTotalOfWalletNoConversion(

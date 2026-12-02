@@ -29,6 +29,8 @@ import 'package:budget/widgets/transactionEntry/incomeAmountArrow.dart';
 import 'package:budget/widgets/util/widgetSize.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
+import 'package:budget/struct/creditCards.dart';
+import 'package:budget/widgets/creditCardWidgets.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:budget/colors.dart';
@@ -65,6 +67,11 @@ class _AddWalletPageState extends State<AddWalletPage> {
   String selectedCurrency =
       getDevicesDefaultCurrencyCode(); //if no currency selected use empty string
   int selectedDecimals = 2;
+  // Credit card settings (see struct/creditCards.dart)
+  bool isCard = false;
+  double cardLimit = 0;
+  int cardBillDay = 1;
+  int cardBufferDays = 20;
   FocusNode _titleFocusNode = FocusNode();
 
   void setSelectedTitle(String title) {
@@ -99,7 +106,10 @@ class _AddWalletPageState extends State<AddWalletPage> {
       if (rowId != null) {
         final TransactionWallet walletJustAdded =
             await database.getWalletFromRowId(rowId);
-        await correctWalletBalance(context, initialBalance, initialBalance,
+        // For a credit card the amount entered is what is owed on it
+        double startingBalance =
+            isCard ? initialBalance.abs() * -1 : initialBalance;
+        await correctWalletBalance(context, startingBalance, startingBalance,
             walletJustAdded, DateTime.now(), "");
       }
     }
@@ -127,6 +137,9 @@ class _AddWalletPageState extends State<AddWalletPage> {
       homePageWidgetDisplay: widget.wallet != null
           ? widget.wallet!.homePageWidgetDisplay
           : defaultWalletHomePageWidgetDisplay,
+      creditLimit: isCard ? cardLimit : null,
+      billDay: isCard ? cardBillDay.clamp(1, 31) : null,
+      billBufferDays: isCard ? cardBufferDays.clamp(0, 365) : null,
     );
   }
 
@@ -166,6 +179,10 @@ class _AddWalletPageState extends State<AddWalletPage> {
           : HexColor(widget.wallet!.colour);
       selectedCurrency = widget.wallet!.currency ?? "usd";
       selectedDecimals = widget.wallet!.decimals;
+      isCard = isCreditCard(widget.wallet);
+      cardLimit = widget.wallet!.creditLimit ?? 0;
+      cardBillDay = widget.wallet!.billDay ?? 1;
+      cardBufferDays = widget.wallet!.billBufferDays ?? 20;
     }
     populateCurrencies();
     Future.delayed(Duration.zero, () async {
@@ -470,6 +487,32 @@ class _AddWalletPageState extends State<AddWalletPage> {
             child: SizedBox(height: 15),
           ),
           SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: 24,
+                end: 24,
+                bottom: 10,
+              ),
+              child: CreditCardSettingsEditor(
+                enabled: isCard,
+                creditLimit: cardLimit,
+                billDay: cardBillDay,
+                bufferDays: cardBufferDays,
+                currencyKey: selectedCurrency,
+                decimals: selectedDecimals,
+                onChanged: (enabled, limit, day, buffer) {
+                  setState(() {
+                    isCard = enabled;
+                    cardLimit = limit;
+                    cardBillDay = day;
+                    cardBufferDays = buffer;
+                  });
+                  determineBottomButton();
+                },
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
             child: widget.wallet == null ||
                     widget.routesToPopAfterDelete ==
                         RoutesToPopAfterDelete.PreventDelete
@@ -620,7 +663,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
                     Padding(
                       padding: const EdgeInsetsDirectional.only(bottom: 14),
                       child: TextFont(
-                        text: "starting-at".tr() + " ",
+                        text: isCard ? "Owed now " : "starting-at".tr() + " ",
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                       ),

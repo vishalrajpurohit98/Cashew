@@ -25,6 +25,7 @@ import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/transactionEntry/transactionEntry.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:budget/widgets/creditCardWidgets.dart';
 import 'package:flutter/material.dart';
 import 'package:implicitly_animated_reorderable_list/implicitly_animated_reorderable_list.dart';
 import 'package:implicitly_animated_reorderable_list/transitions.dart';
@@ -239,6 +240,14 @@ class UpcomingOverdueTransactionsState
           SliverToBoxAdapter(
             child: SizedBox(height: 15),
           ),
+          if (searchValue == null)
+            SliverToBoxAdapter(
+              child: CreditCardBillsSection(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: 13 + getHorizontalPaddingConstrained(context),
+                ),
+              ),
+            ),
           StreamBuilder<List<Transaction>>(
             stream: database.watchAllOverdueUpcomingTransactions(
                 overdueTransactions,
