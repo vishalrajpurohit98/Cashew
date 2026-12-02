@@ -126,7 +126,84 @@ class AnalyticsResult {
   final DateTime? from;
   final DateTime? to;
 
+  /// Every matching payment (for charts); [entries] may be cut short
+  List<AnalyticsEntry> matched = const [];
+
   bool get isEmpty => entries.isEmpty;
+
+  /// Spending over the period, by day (or by month for long periods), for a
+  /// chart. Empty when there is too little to chart.
+  List<SpendingPoint> spendingOverTime({DateTime? today}) =>
+      spendingSeries(matched, from: from, to: to, today: today);
+}
+
+class SpendingPoint {
+  const SpendingPoint(this.start, this.label, this.amount,
+      {this.byMonth = false});
+  final DateTime start;
+  final String label;
+  final double amount;
+  final bool byMonth;
+}
+
+/// Totals of [entries] per day from [from] to [to] (clamped to today), or per
+/// month when that covers more than 62 days. Uses expenses when there are any.
+List<SpendingPoint> spendingSeries(
+  List<AnalyticsEntry> entries, {
+  DateTime? from,
+  DateTime? to,
+  DateTime? today,
+}) {
+  DateTime now = today ?? DateTime.now();
+  List<AnalyticsEntry> use = entries.where((e) => !e.isIncome).toList();
+  if (use.isEmpty) use = entries;
+  if (use.isEmpty) return [];
+  DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
+  use = use
+      .where((e) =>
+          (from == null || !dayOf(e.date).isBefore(dayOf(from))) &&
+          (to == null || !dayOf(e.date).isAfter(dayOf(to))))
+      .toList();
+  if (use.isEmpty) return [];
+  List<DateTime> dates = use.map((e) => dayOf(e.date)).toList()..sort();
+  DateTime start = dayOf(from ?? dates.first);
+  DateTime end = dayOf(to ?? dates.last);
+  if (end.isAfter(dayOf(now)) && !dates.last.isAfter(dayOf(now)))
+    end = dayOf(now);
+  if (end.isBefore(dates.last)) end = dates.last;
+  if (start.isAfter(dates.first)) start = dates.first;
+  int span = end.difference(start).inHours ~/ 24 + 1;
+
+  List<SpendingPoint> points = [];
+  if (span <= 62) {
+    Map<DateTime, double> totals = {};
+    for (AnalyticsEntry e in use)
+      totals[dayOf(e.date)] = (totals[dayOf(e.date)] ?? 0) + e.size;
+    for (DateTime d = start;
+        !d.isAfter(end);
+        d = DateTime(d.year, d.month, d.day + 1)) {
+      points.add(SpendingPoint(
+          d, d.day.toString() + " " + _months[d.month - 1], totals[d] ?? 0));
+    }
+  } else {
+    Map<DateTime, double> totals = {};
+    for (AnalyticsEntry e in use) {
+      DateTime m = DateTime(e.date.year, e.date.month);
+      totals[m] = (totals[m] ?? 0) + e.size;
+    }
+    for (DateTime m = DateTime(start.year, start.month);
+        !m.isAfter(DateTime(end.year, end.month));
+        m = DateTime(m.year, m.month + 1)) {
+      points.add(SpendingPoint(
+          m,
+          _months[m.month - 1] +
+              (m.year != now.year ? " " + (m.year % 100).toString() : ""),
+          totals[m] ?? 0,
+          byMonth: true));
+    }
+  }
+  if (points.length < 2) return [];
+  return points;
 }
 
 const List<String> _months = [
@@ -240,6 +317,41 @@ String _percent(double part, double whole) {
 }
 
 AnalyticsResult runAnalytics({
+  required AiQuery query,
+  required AnalyticsFilter filter,
+  required List<AnalyticsEntry> allEntries,
+  required String Function(double amount) money,
+  List<AnalyticsEntry> previousPeriodEntries = const [],
+  DateTime? today,
+}) {
+  AnalyticsResult result = _runAnalytics(
+    query: query,
+    filter: filter,
+    allEntries: allEntries,
+    money: money,
+    previousPeriodEntries: previousPeriodEntries,
+    today: today,
+  );
+  List<AnalyticsEntry> matched = allEntries.where(filter.matches).toList();
+  if (query.kind == AiQueryKind.analysis)
+    matched = allEntries
+        .where((e) => !e.isIncome)
+        .where(AnalyticsFilter(
+          mainCategoryPks: filter.mainCategoryPks,
+          subCategoryPks: filter.subCategoryPks,
+          search: filter.search,
+          walletPk: filter.walletPk,
+          from: filter.from,
+          to: filter.to,
+          includeExpenses: true,
+          includeIncome: false,
+        ).matches)
+        .toList();
+  result.matched = matched;
+  return result;
+}
+
+AnalyticsResult _runAnalytics({
   required AiQuery query,
   required AnalyticsFilter filter,
   required List<AnalyticsEntry> allEntries,

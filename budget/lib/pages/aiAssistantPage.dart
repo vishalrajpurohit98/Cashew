@@ -17,6 +17,7 @@ import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:budget/widgets/transactionEntry/transactionEntry.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -79,6 +80,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     with SingleTickerProviderStateMixin {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  final FocusNode _inputFocus = FocusNode();
   final List<_ChatEntry> _entries = [];
   final List<AiChatMessage> _history = [];
   late final AnimationController _pulse =
@@ -110,6 +112,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     AiVoice.stopSpeaking();
     _pulse.dispose();
     _input.dispose();
+    _inputFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -568,9 +571,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           children: [
             if (leading != null) ...[leading, SizedBox(width: 6)],
             if (icon != null && leading == null) ...[
-              Icon(icon,
-                  size: 16,
-                  color: foreground ?? getColor(context, "textLight")),
+              Icon(icon, size: 16, color: foreground ?? _soft(context)),
               SizedBox(width: 6),
             ],
             Flexible(
@@ -585,8 +586,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             if (onTap != null && !selected) ...[
               SizedBox(width: 2),
               Icon(Icons.expand_more_rounded,
-                  size: 16,
-                  color: foreground ?? getColor(context, "textLight")),
+                  size: 16, color: foreground ?? _soft(context)),
             ],
           ],
         ),
@@ -652,7 +652,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         : getWordedDateShort(item.date,
                             includeYear: item.date.year != today.year)),
                 fontSize: 13,
-                textColor: getColor(context, "textLight"),
+                textColor: _soft(context),
               ),
             ],
           ),
@@ -786,7 +786,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                 child: TextFont(
                   text: "Cancel",
                   fontSize: 15,
-                  textColor: getColor(context, "textLight"),
+                  textColor: _soft(context),
                 ),
               ),
             ),
@@ -812,7 +812,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       case AiDraftStatus.cancelled:
         actions = _statusRow(
           icon: Icons.do_not_disturb_on_outlined,
-          color: getColor(context, "textLight"),
+          color: _soft(context),
           text: "Cancelled",
           action: TextButton(
               onPressed: () =>
@@ -823,7 +823,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
       case AiDraftStatus.edited:
         actions = _statusRow(
           icon: Icons.edit_note_rounded,
-          color: getColor(context, "textLight"),
+          color: _soft(context),
           text: "Opened in the editor. Save it there to add it.",
         );
         break;
@@ -869,7 +869,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
             fontSize: 15,
             maxLines: 2,
             fontWeight: FontWeight.bold,
-            textColor: color == getColor(context, "textLight") ? color : null,
+            textColor: color == _soft(context) ? color : null,
           ),
         ),
         if (action != null) action,
@@ -913,7 +913,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   Expanded(
                       child: TextFont(text: text, fontSize: 15, maxLines: 2)),
                   Icon(Icons.north_east_rounded,
-                      size: 16, color: getColor(context, "textLight")),
+                      size: 16, color: _soft(context)),
                 ],
               ),
             ),
@@ -942,7 +942,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               fontSize: 14.5,
               maxLines: 4,
               textAlign: TextAlign.center,
-              textColor: getColor(context, "textLight"),
+              textColor: _soft(context),
             ),
           ),
           SizedBox(height: 22),
@@ -950,7 +950,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               text: "Add a payment",
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              textColor: getColor(context, "textLight")),
+              textColor: _soft(context)),
           SizedBox(height: 8),
           for (String text in _addSuggestions)
             suggestion(
@@ -960,7 +960,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               text: "Ask about your money",
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              textColor: getColor(context, "textLight")),
+              textColor: _soft(context)),
           SizedBox(height: 8),
           for (String text in _askSuggestions)
             suggestion(
@@ -979,7 +979,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           color: getColor(context, "lightDarkAccent"),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: _TypingDots(color: getColor(context, "textLight")),
+        child: _TypingDots(color: _soft(context)),
       ),
     );
   }
@@ -1027,7 +1027,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           fontSize: _heard == "" ? 15 : 17,
           maxLines: 3,
           textAlign: TextAlign.center,
-          textColor: _heard == "" ? getColor(context, "textLight") : null,
+          textColor: _heard == "" ? _soft(context) : null,
           fontWeight: _heard == "" ? FontWeight.normal : FontWeight.bold,
         ),
         SizedBox(height: 6),
@@ -1080,6 +1080,74 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     );
   }
 
+  static const List<(String, IconData, String?)> _quickAsks = [
+    ("This month", Icons.insights_rounded, "Show my monthly analysis"),
+    (
+      "Biggest spend",
+      Icons.trending_up_rounded,
+      "What was my biggest spend this month?"
+    ),
+    (
+      "Food spend",
+      Icons.restaurant_rounded,
+      "How much did I spend on food this month?"
+    ),
+    ("Last month", Icons.history_rounded, "Show my analysis for last month"),
+    ("Add expense", Icons.add_card_rounded, null),
+  ];
+
+  Widget _quickRow() {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 2),
+        children: [
+          for (var (label, icon, prompt) in _quickAsks)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Tappable(
+                color: scheme.secondaryContainer.withOpacity(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? 0.55
+                        : 0.7),
+                borderRadius: 100,
+                onTap: _thinking
+                    ? null
+                    : () {
+                        if (prompt != null) {
+                          _send(prompt);
+                        } else {
+                          _input.text = "Spent ";
+                          _input.selection = TextSelection.collapsed(
+                              offset: _input.text.length);
+                          _inputFocus.requestFocus();
+                        }
+                      },
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 12, vertical: 7),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 16, color: scheme.onSecondaryContainer),
+                      SizedBox(width: 6),
+                      TextFont(
+                        text: label,
+                        fontSize: 13.5,
+                        textColor: scheme.onSecondaryContainer,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _inputBar() {
     ColorScheme scheme = Theme.of(context).colorScheme;
     bool hasText = _input.text.trim() != "";
@@ -1104,6 +1172,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                         Expanded(
                           child: TextField(
                             controller: _input,
+                            focusNode: _inputFocus,
                             minLines: 1,
                             maxLines: 5,
                             textCapitalization: TextCapitalization.sentences,
@@ -1117,23 +1186,12 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                             ),
                             decoration: InputDecoration(
                               hintText: "Message or ask a question",
-                              hintStyle: TextStyle(
-                                  color: getColor(context, "textLight")),
+                              hintStyle: TextStyle(color: _soft(context)),
                               border: InputBorder.none,
                               contentPadding:
                                   const EdgeInsetsDirectional.fromSTEB(
-                                      18, 14, 4, 14),
+                                      18, 14, 18, 14),
                             ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                              end: 4, bottom: 4),
-                          child: IconButton(
-                            tooltip: "Speak",
-                            onPressed: _thinking || _voiceBusy ? null : _listen,
-                            icon:
-                                Icon(Icons.mic_rounded, color: scheme.primary),
                           ),
                         ),
                       ],
@@ -1141,19 +1199,38 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                   ),
                 ),
                 SizedBox(width: 8),
-                AnimatedOpacity(
-                  duration: Duration(milliseconds: 200),
-                  opacity: hasText && !_thinking ? 1 : 0.35,
-                  child: Tappable(
-                    color: scheme.primary,
-                    borderRadius: 100,
-                    onTap:
-                        hasText && !_thinking ? () => _send(_input.text) : null,
-                    child: SizedBox(
-                      width: 50,
-                      height: 50,
-                      child: Icon(Icons.arrow_upward_rounded,
-                          color: scheme.onPrimary),
+                // One button: the mic when the box is empty, send once you type
+                Tooltip(
+                  message: hasText ? "Send" : "Speak",
+                  child: AnimatedOpacity(
+                    duration: Duration(milliseconds: 200),
+                    opacity: _thinking || (!hasText && _voiceBusy) ? 0.4 : 1,
+                    child: Tappable(
+                      color: scheme.primary,
+                      borderRadius: 100,
+                      onTap: _thinking
+                          ? null
+                          : hasText
+                              ? () => _send(_input.text)
+                              : _voiceBusy
+                                  ? null
+                                  : _listen,
+                      child: SizedBox(
+                        width: 52,
+                        height: 52,
+                        child: AnimatedSwitcher(
+                          duration: Duration(milliseconds: 180),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                          child: Icon(
+                            hasText
+                                ? Icons.arrow_upward_rounded
+                                : Icons.mic_rounded,
+                            key: ValueKey(hasText),
+                            color: scheme.onPrimary,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -1187,13 +1264,34 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       text: "AI Assistant",
                       fontSize: 18,
                       fontWeight: FontWeight.bold),
-                  TextFont(
-                    text: configured
-                        ? provider.name + " · " + model
-                        : "Not set up yet",
-                    fontSize: 12,
-                    maxLines: 1,
-                    textColor: getColor(context, "textLight"),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: configured
+                              ? getColor(context, "incomeAmount")
+                              : getColor(context, "warningOrange"),
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: TextFont(
+                          text: _listening
+                              ? "Listening…"
+                              : _thinking
+                                  ? "Thinking…"
+                                  : configured
+                                      ? "Ready"
+                                      : "Not set up",
+                          fontSize: 12,
+                          maxLines: 1,
+                          textColor: _soft(context),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1209,7 +1307,9 @@ class _AiAssistantPageState extends State<AiAssistantPage>
               onPressed: _newChat,
             ),
           IconButton(
-            tooltip: "AI settings",
+            tooltip: configured
+                ? "AI settings (" + provider.name + " · " + model + ")"
+                : "AI settings",
             icon: Icon(_icon(Icons.tune_outlined, Icons.tune_rounded)),
             onPressed: () async {
               await AiVoice.stopListening();
@@ -1282,6 +1382,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                     ],
                   ),
                 ),
+                if (started && !_listening && configured) _quickRow(),
                 AnimatedSize(
                   duration: Duration(milliseconds: 200),
                   child: _voiceHint == null || _listening
@@ -1309,6 +1410,160 @@ class _AnalyticsCard extends StatefulWidget {
   State<_AnalyticsCard> createState() => _AnalyticsCardState();
 }
 
+// Secondary text: the app's light grey is too faint on dark backgrounds
+Color _soft(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? Colors.white.withOpacity(0.64)
+        : getColor(context, "textLight");
+
+// Category colours for charts, readable on light and dark backgrounds
+List<Color> _chartColors(BuildContext context) {
+  bool dark = Theme.of(context).brightness == Brightness.dark;
+  return [
+    Theme.of(context).colorScheme.primary,
+    dark ? Color(0xFFFFB074) : Color(0xFFE07B39),
+    dark ? Color(0xFF7CC6E8) : Color(0xFF2F8FBF),
+    dark ? Color(0xFFD7A2F0) : Color(0xFF9B59B6),
+    dark ? Color(0xFF8FD69A) : Color(0xFF3E9C54),
+    dark ? Color(0xFFF28B9A) : Color(0xFFD0475E),
+  ];
+}
+
+class _CategoryDonut extends StatelessWidget {
+  const _CategoryDonut({required this.rows, required this.size});
+  final List<AnalyticsRow> rows;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    List<Color> colors = _chartColors(context);
+    double total = rows.fold(0.0, (sum, r) => sum + r.amount);
+    List<double> values = rows.take(5).map((r) => r.amount).toList();
+    double rest = total - values.fold(0.0, (a, b) => a + b);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: PieChart(
+        PieChartData(
+          startDegreeOffset: -90,
+          sectionsSpace: 2,
+          centerSpaceRadius: size * 0.28,
+          pieTouchData: PieTouchData(enabled: false),
+          sections: [
+            for (int i = 0; i < values.length; i++)
+              PieChartSectionData(
+                value: values[i],
+                color: colors[i % colors.length],
+                radius: size * 0.2,
+                showTitle: false,
+              ),
+            if (rest > total * 0.001)
+              PieChartSectionData(
+                value: rest,
+                color: _soft(context).withOpacity(0.4),
+                radius: size * 0.2,
+                showTitle: false,
+              ),
+          ],
+        ),
+        swapAnimationDuration: Duration(milliseconds: 500),
+      ),
+    );
+  }
+}
+
+class _SpendingTrend extends StatelessWidget {
+  const _SpendingTrend({required this.points, required this.money});
+  final List<SpendingPoint> points;
+  final String Function(double) money;
+
+  @override
+  Widget build(BuildContext context) {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    double top = points.map((p) => p.amount).fold(0.0, max);
+    if (top <= 0) top = 1;
+    int count = points.length;
+    // Label only a few bars so the axis stays readable
+    Set<int> labelled = {0, count - 1, if (count > 4) (count - 1) ~/ 2};
+    double barWidth = (240 / count).clamp(3, 18).toDouble();
+    return SizedBox(
+      height: 130,
+      child: BarChart(
+        BarChartData(
+          maxY: top * 1.12,
+          alignment: BarChartAlignment.spaceBetween,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: top * 1.12 / 2,
+            getDrawingHorizontalLine: (_) => FlLine(
+              color: getColor(context, "lightDarkAccentHeavy"),
+              strokeWidth: 1,
+              dashArray: [4, 4],
+            ),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                getTitlesWidget: (value, meta) {
+                  int i = value.toInt();
+                  if (!labelled.contains(i)) return SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 6),
+                    child: TextFont(
+                      text: points[i].label,
+                      fontSize: 11,
+                      textColor: _soft(context),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipColor: (_) => scheme.inverseSurface,
+              tooltipRoundedRadius: 10,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                  BarTooltipItem(
+                points[group.x].label + "\n" + money(points[group.x].amount),
+                TextStyle(
+                  color: scheme.onInverseSurface,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+          barGroups: [
+            for (int i = 0; i < count; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: points[i].amount,
+                    width: barWidth,
+                    color: points[i].amount == top
+                        ? scheme.primary
+                        : scheme.primary.withOpacity(0.45),
+                    borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(barWidth / 2.5)),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _AnalyticsCardState extends State<_AnalyticsCard> {
   bool showAllRows = false;
   bool showAllPayments = false;
@@ -1327,22 +1582,50 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
         .toList();
     List<AnalyticsEntry> shownPayments =
         showAllPayments ? payments : payments.take(4).toList();
+    // Charts for answers about a period, not for a single payment
+    bool aboutOnePayment =
+        result.kind == AiQueryKind.max || result.kind == AiQueryKind.min;
+    bool showDonut = !aboutOnePayment &&
+        result.rows.length >= 2 &&
+        result.rows.every((r) => r.amount >= 0);
+    List<SpendingPoint> trend =
+        aboutOnePayment ? [] : result.spendingOverTime();
+    if (trend.where((p) => p.amount > 0).length < 2) trend = [];
+    List<Color> colors = _chartColors(context);
+    Color rowColor(AnalyticsRow row) {
+      int index = result.rows.indexOf(row);
+      return index >= 0 && index < 5
+          ? colors[index % colors.length]
+          : _soft(context).withOpacity(0.5);
+    }
 
     return widget.card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextFont(
-            text: result.headlineLabel,
-            fontSize: 13,
-            maxLines: 2,
-            textColor: getColor(context, "textLight"),
-          ),
-          SizedBox(height: 4),
-          TextFont(
-            text: result.headline,
-            fontSize: 30,
-            fontWeight: FontWeight.bold,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextFont(
+                      text: result.headlineLabel,
+                      fontSize: 13,
+                      maxLines: 2,
+                      textColor: _soft(context),
+                    ),
+                    SizedBox(height: 4),
+                    TextFont(
+                      text: result.headline,
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ],
+                ),
+              ),
+              if (showDonut) _CategoryDonut(rows: result.rows, size: 84),
+            ],
           ),
           if (widget.answer.note != null) ...[
             SizedBox(height: 6),
@@ -1358,7 +1641,7 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
             TextFont(
               text: "No payments match this.",
               fontSize: 14,
-              textColor: getColor(context, "textLight"),
+              textColor: _soft(context),
             ),
           ],
           if (result.insights.isNotEmpty) ...[
@@ -1381,8 +1664,23 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                 ),
               ),
           ],
+          if (trend.isNotEmpty) ...[
+            SizedBox(height: 8),
+            TextFont(
+              text:
+                  trend.first.byMonth ? "Spending by month" : "Spending by day",
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              textColor: _soft(context),
+            ),
+            SizedBox(height: 8),
+            _SpendingTrend(
+              points: trend,
+              money: (amount) => convertToMoney(allWallets, amount),
+            ),
+          ],
           if (rows.isNotEmpty) ...[
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             for (AnalyticsRow row in rows)
               Padding(
                 padding: const EdgeInsetsDirectional.only(bottom: 9),
@@ -1391,6 +1689,16 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                   children: [
                     Row(
                       children: [
+                        if (showDonut)
+                          Container(
+                            width: 9,
+                            height: 9,
+                            margin: const EdgeInsetsDirectional.only(end: 8),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: rowColor(row),
+                            ),
+                          ),
                         Expanded(
                           child: TextFont(
                               text: row.label +
@@ -1414,7 +1722,7 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
                         value: maxRow == 0 ? 0 : row.amount / maxRow,
                         minHeight: 6,
                         backgroundColor: getColor(context, "lightDarkAccent"),
-                        color: scheme.primary,
+                        color: rowColor(row),
                       ),
                     ),
                   ],
@@ -1434,7 +1742,7 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
               text: "Payments · tap to open",
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              textColor: getColor(context, "textLight"),
+              textColor: _soft(context),
             ),
             SizedBox(height: 4),
             for (AnalyticsEntry entry in shownPayments)
@@ -1608,7 +1916,7 @@ class _CategoryPickerState extends State<_CategoryPicker> {
             text: "Pick a subcategory, or keep just " + main!.name,
             fontSize: 14,
             maxLines: 2,
-            textColor: getColor(context, "textLight"),
+            textColor: _soft(context),
           ),
           SizedBox(height: 8),
           Wrap(

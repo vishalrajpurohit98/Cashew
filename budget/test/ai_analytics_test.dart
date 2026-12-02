@@ -308,4 +308,37 @@ void main() {
       expect(prompt, contains("include EVERY category and"));
     });
   });
+
+  group('spending over time', () {
+    test('daily totals cover the whole period, up to today', () {
+      List<SpendingPoint> points = spendingSeries(data,
+          from: DateTime(2026, 12, 1),
+          to: DateTime(2026, 12, 31),
+          today: today);
+      expect(points.length, 15); // 1-15 Dec, not the future days
+      expect(points.first.label, "1 Dec");
+      expect(points[1].amount, 300); // 2 Dec Zomato
+      expect(points[4].amount, 1200); // 5 Dec
+      expect(points.fold(0.0, (s, p) => s + p.amount), 2150);
+      expect(points.first.amount, 0); // salary is income, not charted
+    });
+    test('long periods are grouped by month', () {
+      List<SpendingPoint> points = spendingSeries(data,
+          from: DateTime(2026, 1, 1), to: DateTime(2026, 12, 15), today: today);
+      expect(points.length, 12);
+      expect(points.every((p) => p.byMonth), isTrue);
+      expect(points[10].amount, 60400); // November
+    });
+    test('analysis answers carry every spending payment', () {
+      AnalyticsResult result = run(
+          AiQuery(
+              kind: AiQueryKind.analysis,
+              from: DateTime(2026, 12, 1),
+              to: today),
+          AnalyticsFilter(
+              from: DateTime(2026, 12, 1), to: today, includeIncome: true));
+      expect(result.matched.length, 4);
+      expect(result.spendingOverTime(today: today).length, 15);
+    });
+  });
 }
