@@ -50,6 +50,7 @@ import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/checkWidgetLaunch.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/main.dart';
 import 'package:flutter/services.dart';
@@ -254,6 +255,16 @@ class MorePages extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
+          // Add transactions by chatting or speaking
+          SettingsContainerOpenPage(
+            openPage: AiAssistantPage(),
+            title: "AI Assistant",
+            description: "Add transactions by typing or speaking",
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.auto_awesome_outlined
+                : Icons.auto_awesome_rounded,
+            isOutlined: true,
           ),
           if (hasSideNavigation == false)
             Row(

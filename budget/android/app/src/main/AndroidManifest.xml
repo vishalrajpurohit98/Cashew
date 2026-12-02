@@ -1,12 +1,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.budget.tracker_app">
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Voice input for the AI assistant -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="android.permission.BLUETOOTH"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
   <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <uses-permission android:name="com.android.vending.BILLING" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
   <queries>
+    <!-- Speech recognition and text to speech used by the AI assistant -->
+    <intent>
+      <action android:name="android.speech.RecognitionService" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
     <!-- If your app opens https URLs -->
     <intent>
       <action android:name="android.intent.action.VIEW" />
@@ -97,6 +109,14 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/plus_widget" />
+        </receiver>
+        <receiver android:name="VoiceWidgetProvider"
+            android:exported="true" android:label="Add by Voice">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/voice_widget" />
         </receiver>
         <receiver android:name="TransferWidgetProvider"
             android:exported="true" android:label="Transfer Shortcut">

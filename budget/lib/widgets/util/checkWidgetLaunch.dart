@@ -10,6 +10,7 @@ import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:provider/provider.dart';
@@ -87,6 +88,8 @@ class _CheckWidgetLaunchState extends State<CheckWidgetLaunch> {
           showAllEditDetails: true,
         ),
       );
+    } else if (widgetPayload == "voiceAssistantWidget") {
+      pushRoute(context, AiAssistantPage(startListening: true));
     } else if (widgetPayload == "netWorthLaunchWidget") {
       pushRoute(
         context,
@@ -154,6 +157,9 @@ Future updateWidgetColorsAndText(BuildContext context) async {
     );
     await HomeWidget.updateWidget(
       name: 'TransferWidgetProvider',
+    );
+    await HomeWidget.updateWidget(
+      name: 'VoiceWidgetProvider',
     );
   });
 

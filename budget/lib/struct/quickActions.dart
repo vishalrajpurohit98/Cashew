@@ -13,6 +13,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter/material.dart";
 import "package:provider/provider.dart";
 import "package:quick_actions/quick_actions.dart";
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/pages/addWalletPage.dart';
 
 Throttler quickActionThrottler =
@@ -35,6 +36,8 @@ void runQuickActionsPayLoads(context) async {
             ),
           );
         });
+      } else if (quickAction == "voiceAssistant") {
+        pushRoute(context, AiAssistantPage(startListening: true));
       } else if (quickAction == "transferTransaction") {
         openBottomSheet(
           context,
@@ -70,6 +73,11 @@ void runQuickActionsPayLoads(context) async {
       type: "addTransaction",
       localizedTitle: "add-transaction".tr(),
       icon: "addtransaction",
+    ),
+    ShortcutItem(
+      type: "voiceAssistant",
+      localizedTitle: "Add by voice",
+      icon: "voice_assistant",
     ),
     if (appStateSettings["showTransactionsBalanceTransferTab"] == true &&
         Provider.of<AllWallets>(context, listen: false).indexedByPk.length > 1)

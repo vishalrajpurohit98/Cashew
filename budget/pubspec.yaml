@@ -104,6 +104,10 @@ dependencies:
   flutter_colorpicker: ^1.1.0
   # used to compress the database before a manual Firebase sync
   archive: ^3.3.7
+  # AI assistant: talking to the AI provider, voice input and spoken replies
+  http: ^0.13.6
+  speech_to_text: ^6.6.2
+  flutter_tts: ^4.0.2
   
 # flutter pub run flutter_launcher_icons:main
 flutter_icons:

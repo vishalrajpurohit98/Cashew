@@ -65,6 +65,20 @@ Paying the bill restores the available limit by that amount, and paying everythi
 
 All your devices need this version before syncing, because card settings are new data.
 
+### 5. AI assistant (type or speak to add expenses)
+
+**Set up once:** get a free API key at <https://console.groq.com/keys> (Groq). In the app open **More → AI Assistant**, tap the settings icon, choose **Groq**, paste the key and press **Connect and load models**. The app fetches Groq's current models and picks one; you can choose another from the list. Google Gemini and OpenRouter work the same way, and **Other** accepts any OpenAI-compatible service.
+
+**Typing:** write things like "Spent 300 at Zomato", "Zomato 500", "kal petrol 1200", "uber 150 and chai 20" or "got salary 50000". Each payment appears as a card showing the amount, category, account and date. Nothing is saved until you press **Add**; **Edit** opens the full form filled in, **Cancel** drops it, and **Undo** removes something you just added.
+
+**Speaking:** press the microphone and say the same thing, in English or Hinglish. The app reads the entry back ("Add ₹300 for Zomato under Dining? Say yes or no") and listens: say "yes", "haan", "theek hai" to add, or "no", "nahi", "cancel" to skip. You can always tap the buttons instead. Voice language and the spoken confirmation can be changed in the assistant's settings.
+
+**Shortcut:** add the **Add by Voice** widget to your home screen (long-press the home screen → Widgets → Cashew), or long-press the app icon and choose **Add by voice**. Either opens the assistant already listening.
+
+Entries go to the account selected on Home unless you name one ("Zomato 300 on HDFC card"). Once a payee has been added under a category, the same payee goes there again next time.
+
+Your key stays on the phone and is not synced. What you type or say, and your category and account names, are sent to the AI provider you choose; your past transactions and balances are not.
+
 ---
 
 ## B. Build it on GitHub (optional)
