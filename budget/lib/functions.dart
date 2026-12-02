@@ -863,24 +863,32 @@ getTotalSubscriptions(AllWallets allWallets, SelectedSubscriptionsType type,
 
 List<BoxShadow> boxShadowGeneral(context) {
   if (appStateSettings["disableShadows"] == true) return [];
+  Color shadow = getColor(context, "shadowColorLight");
   return [
     BoxShadow(
-      color: getColor(context, "shadowColorLight").withAlpha(30),
-      blurRadius: 20,
-      offset: Offset(0, 0),
-      spreadRadius: 8,
+      color: shadow.withOpacity(shadow.opacity * 0.45),
+      blurRadius: 24,
+      offset: Offset(0, 8),
+      spreadRadius: -6,
+    ),
+    BoxShadow(
+      color: shadow.withOpacity(shadow.opacity * 0.35),
+      blurRadius: 3,
+      offset: Offset(0, 1),
+      spreadRadius: 0,
     ),
   ];
 }
 
 List<BoxShadow> boxShadowSharp(context) {
   if (appStateSettings["disableShadows"] == true) return [];
+  Color shadow = getColor(context, "shadowColorLight");
   return [
     BoxShadow(
-      color: getColor(context, "shadowColorLight").withAlpha(30),
-      blurRadius: 2,
-      offset: Offset(0, 0),
-      spreadRadius: 2,
+      color: shadow.withOpacity(shadow.opacity * 0.4),
+      blurRadius: 4,
+      offset: Offset(0, 1),
+      spreadRadius: 0,
     ),
   ];
 }

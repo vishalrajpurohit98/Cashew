@@ -210,37 +210,49 @@ class BottomNavBarState extends State<BottomNavBar> {
         ),
       );
     }
-    // Android navbar
+    // Android navbar: flat surface with a hairline on top
     return Container(
       decoration: BoxDecoration(
-        boxShadow: boxShadowSharp(context),
+        border: BorderDirectional(
+          top: BorderSide(color: getColor(context, "dividerColor"), width: 1),
+        ),
       ),
       child: NavigationBarTheme(
         data: NavigationBarThemeData(
           backgroundColor: getBottomNavbarBackgroundColor(
             colorScheme: Theme.of(context).colorScheme,
             brightness: Theme.of(context).brightness,
-            lightDarkAccent: getColor(context, "lightDarkAccent"),
+            lightDarkAccent: getColor(context, "lightDarkAccentHeavyLight"),
           ),
           surfaceTintColor: Colors.transparent,
+          height: 68,
           indicatorColor: appStateSettings["materialYou"]
               ? dynamicPastel(context, Theme.of(context).colorScheme.primary,
                   amount: 0.6)
-              : null,
+              : Theme.of(context).colorScheme.primary.withOpacity(0.13),
+          iconTheme: MaterialStateProperty.resolveWith((states) {
+            return IconThemeData(
+              color: states.contains(MaterialState.selected)
+                  ? Theme.of(context).colorScheme.primary
+                  : getColor(context, "textLight"),
+            );
+          }),
           labelTextStyle: MaterialStateProperty.resolveWith((states) {
             if (states.contains(MaterialState.selected)) {
               return TextStyle(
                 fontFamily: appStateSettings["font"],
                 fontFamilyFallback: ['Inter'],
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.primary,
                 overflow: TextOverflow.clip,
               );
             } else {
               return TextStyle(
                 fontFamily: appStateSettings["font"],
                 fontFamilyFallback: ['Inter'],
-                fontSize: 13,
+                fontSize: 12,
+                color: getColor(context, "textLight"),
                 overflow: TextOverflow.clip,
               );
             }

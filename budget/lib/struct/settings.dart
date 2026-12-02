@@ -79,6 +79,24 @@ Future<bool> initializeSettings() async {
   print(
       "App settings loaded: if logging is enabled, logs will now be captured");
 
+  // Restyle: move existing installs to the new default font and accent once,
+  // but only where the old defaults were still in use
+  if (appStateSettings["restyleVersion"] != 1) {
+    if (appStateSettings["font"] == "Avenir")
+      appStateSettings["font"] = "DMSans";
+    if (appStateSettings["accentColor"] != null &&
+        HexColor(appStateSettings["accentColor"]).value ==
+            Color(0xFF1B447A).value)
+      appStateSettings["accentColor"] = toHexString(Palette.defaultAccent);
+    appStateSettings["restyleVersion"] = 1;
+    try {
+      await sharedPreferences.setString(
+          'userSettings', json.encode(appStateSettings));
+    } catch (e) {
+      print("Could not save restyle settings " + e.toString());
+    }
+  }
+
   // Do some actions based on loaded settings
   if (appStateSettings["accentSystemColor"] == true) {
     appStateSettings["accentColor"] = await getAccentColorSystemString();
