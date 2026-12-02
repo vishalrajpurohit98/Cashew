@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:budget/struct/aiAssistant/aiAssistant.dart';
+import 'package:budget/struct/aiAssistant/browserSpeech/browserSpeech.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -53,7 +54,12 @@ class AiVoice {
   static void _handleStatus(String status) {
     _ListenSession? session = _session;
     if (session == null) return;
-    if (status == SpeechToText.listeningStatus) session.started = true;
+    if (status == SpeechToText.listeningStatus) {
+      session.started = true;
+      return;
+    }
+    // An "ended" status before this attempt started belongs to the previous one
+    if (!session.started) return;
     if (status == SpeechToText.doneStatus ||
         status == SpeechToText.notListeningStatus ||
         status == "doneNoResult") {
@@ -65,30 +71,40 @@ class AiVoice {
   static void _handleError(String error) {
     _ListenSession? session = _session;
     if (session == null) return;
+    AiException? problem = _problemFor(error);
+    if (problem == null) {
+      session.finish();
+    } else {
+      session.fail(problem);
+    }
+  }
+
+  /// What to tell the user about a speech error; null means just stop
+  static AiException? _problemFor(String error) {
     String lower = error.toLowerCase();
     if (lower.contains("no_match") ||
         lower.contains("no-speech") ||
         lower.contains("speech_timeout") ||
         lower.contains("aborted")) {
-      session.finish();
+      return null;
     } else if (lower.contains("permission") || lower.contains("not-allowed")) {
-      session.fail(AiException(
+      return (AiException(
           "Microphone access is blocked. Allow the microphone for Cashew and try again."));
     } else if (lower.contains("audio-capture") ||
         lower.contains("error_audio")) {
-      session.fail(
-          AiException("No microphone was found, or another app is using it."));
+      return (AiException(
+          "No microphone was found, or another app is using it."));
     } else if (lower.contains("network") || lower.contains("server")) {
-      session.fail(AiException(kIsWeb
+      return (AiException(kIsWeb
           ? "Your browser's speech service could not be reached. Voice input works best in Chrome or Edge."
           : "Google's speech service could not be reached. Check your internet connection."));
     } else if (lower.contains("not supported") ||
         lower.contains("not_supported") ||
         lower.contains("language")) {
-      session.fail(AiException(
+      return (AiException(
           "Voice input in this language isn't supported here. Change the voice language in AI settings."));
     } else {
-      session.fail(AiException("Voice input stopped (" + error + ")"));
+      return (AiException("Voice input stopped (" + error + ")"));
     }
   }
 
@@ -108,6 +124,8 @@ class AiVoice {
     Duration pauseFor = const Duration(seconds: 3),
     void Function(String words)? onPartial,
   }) async {
+    if (kIsWeb)
+      return _listenInBrowser(listenFor: listenFor, onPartial: onPartial);
     if (!await _initSpeech())
       throw AiException(kIsWeb
           ? "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone."
@@ -177,10 +195,80 @@ class AiVoice {
     }
   }
 
+  static Future<String?> _listenInBrowser({
+    required Duration listenFor,
+    void Function(String words)? onPartial,
+  }) async {
+    if (!BrowserSpeech.supported)
+      throw AiException(
+          "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone.");
+    unawaited(stopSpeaking());
+    _ListenSession? previous = _session;
+    previous?.finish();
+
+    _ListenSession session = _ListenSession();
+    _session = session;
+    Timer? watchdog;
+    try {
+      try {
+        BrowserSpeech.start(
+          lang: _localeId,
+          onStarted: () => session.started = true,
+          onWords: (words) {
+            session.started = true;
+            session.heard = words;
+            onPartial?.call(words);
+          },
+          // The browser stops by itself after a short pause in speech
+          onEnd: () =>
+              Future.delayed(Duration(milliseconds: 150), session.finish),
+          onError: (code) {
+            AiException? problem = _problemFor(code);
+            if (problem == null) {
+              session.finish();
+            } else {
+              session.fail(problem);
+            }
+          },
+        );
+      } catch (e) {
+        BrowserSpeech.abort();
+        throw AiException(
+            "The microphone didn't start. Reload the page and try again.");
+      }
+
+      watchdog = Timer(Duration(seconds: 7), () {
+        if (!session.started && session.heard == "") {
+          BrowserSpeech.abort();
+          session.fail(AiException(
+              "The microphone didn't start listening. Allow the microphone for this site, then try again."));
+        }
+      });
+
+      return await session.done.future.timeout(
+        listenFor + Duration(seconds: 2),
+        onTimeout: () {
+          BrowserSpeech.stop();
+          return session.heard.trim() == "" ? null : session.heard.trim();
+        },
+      );
+    } finally {
+      watchdog?.cancel();
+      if (_session == session) {
+        _session = null;
+        BrowserSpeech.abort();
+      }
+    }
+  }
+
   /// Stops listening now and keeps whatever was heard so far
   static Future<void> stopListening() async {
     _ListenSession? session = _session;
-    await _stopEngine();
+    if (kIsWeb) {
+      BrowserSpeech.stop();
+    } else {
+      await _stopEngine();
+    }
     session?.finish();
   }
 

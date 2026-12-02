@@ -87,6 +87,8 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   bool _listening = false;
   bool _voiceBusy = false;
   String _heard = "";
+  // A microphone problem, shown once above the message box (not in the chat)
+  String? _voiceHint;
 
   IconData _icon(IconData outlined, IconData rounded) =>
       appStateSettings["outlinedIcons"] ? outlined : rounded;
@@ -142,6 +144,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   Future<void> _send(String text, {bool fromVoice = false}) async {
     text = text.trim();
     if (text == "" || _thinking) return;
+    if (_voiceHint != null) setState(() => _voiceHint = null);
     if (!AiSettings.isConfigured) {
       _add(_ChatEntry.error(
           "Set up the assistant first: tap the settings icon, choose a provider, add your API key and pick a model."));
@@ -310,19 +313,20 @@ class _AiAssistantPageState extends State<AiAssistantPage>
           "Set up the assistant first: tap the settings icon at the top."));
       return;
     }
+    setState(() => _voiceHint = null);
     String? heard;
     try {
       heard = await _hear(listenFor: Duration(seconds: 20));
     } catch (e) {
-      _add(_ChatEntry.error(e.toString()));
+      if (mounted) setState(() => _voiceHint = e.toString());
       return;
     }
     if (!mounted) return;
     if (heard != null && heard.trim() != "") {
       await _send(heard, fromVoice: true);
     } else {
-      _add(_ChatEntry.error(
-          "I didn't hear anything. Tap the microphone and speak, or type instead."));
+      setState(() => _voiceHint =
+          "I didn't hear anything. Tap the mic and speak, or type instead.");
     }
   }
 
@@ -1036,6 +1040,46 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     );
   }
 
+  Widget _voiceHintBar() {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 14, 0),
+      child: Material(
+        color: scheme.errorContainer.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 4, 6),
+          child: Row(
+            children: [
+              Icon(Icons.mic_off_rounded,
+                  size: 18, color: scheme.onErrorContainer),
+              SizedBox(width: 10),
+              Expanded(
+                child: TextFont(
+                  text: _voiceHint ?? "",
+                  fontSize: 13.5,
+                  maxLines: 3,
+                  textColor: scheme.onErrorContainer,
+                ),
+              ),
+              TextButton(
+                onPressed: _listen,
+                child: Text("Try again"),
+              ),
+              IconButton(
+                tooltip: "Dismiss",
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close_rounded,
+                    size: 18, color: scheme.onErrorContainer),
+                onPressed: () => setState(() => _voiceHint = null),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _inputBar() {
     ColorScheme scheme = Theme.of(context).colorScheme;
     bool hasText = _input.text.trim() != "";
@@ -1237,6 +1281,12 @@ class _AiAssistantPageState extends State<AiAssistantPage>
                       if (_thinking) _thinkingRow(),
                     ],
                   ),
+                ),
+                AnimatedSize(
+                  duration: Duration(milliseconds: 200),
+                  child: _voiceHint == null || _listening
+                      ? SizedBox(width: double.infinity)
+                      : _voiceHintBar(),
                 ),
                 _inputBar(),
               ],
