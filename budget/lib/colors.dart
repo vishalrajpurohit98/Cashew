@@ -14,88 +14,68 @@ Color getColor(BuildContext context, String colorName) {
       Colors.red;
 }
 
-// Design tokens for the restyled look. Light: a soft cool canvas with white
-// surfaces. Dark: an off-black canvas with raised charcoal surfaces.
-class Palette {
-  static const Color lightCanvas = Color(0xFFF3F4F7);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceMuted = Color(0xFFEDEFF3);
-  static const Color lightSurfaceStrong = Color(0xFFE2E5EB);
-  static const Color lightTextMuted = Color(0xFF7A808C);
-  static const Color lightDivider = Color(0xFFE6E8ED);
-
-  static const Color darkCanvas = Color(0xFF0C0D11);
-  static const Color darkSurface = Color(0xFF17191F);
-  static const Color darkSurfaceMuted = Color(0xFF1E2128);
-  static const Color darkSurfaceStrong = Color(0xFF2B2F38);
-  static const Color darkTextMuted = Color(0xFF8A909C);
-  static const Color darkDivider = Color(0xFF262932);
-
-  static const Color incomeLight = Color(0xFF1F9D5C);
-  static const Color expenseLight = Color(0xFFE0484E);
-  static const Color incomeDark = Color(0xFF4CD48A);
-  static const Color expenseDark = Color(0xFFFF6E73);
-
-  static const Color defaultAccent = Color(0xFF4F5BD5);
-}
-
 AppColors getAppColors(
     {required Brightness brightness,
     required ThemeData themeData,
     required Color accentColor}) {
-  bool materialYou = appStateSettings["materialYou"] == true;
-  bool batterySaver = appStateSettings["batterySaver"] == true;
-  bool systemAccent = appStateSettings["accentSystemColor"] == true;
-
-  // Raised surfaces: cards, containers on the home page, sheets
   Color lightDarkAccentHeavyLight = brightness == Brightness.light
-      ? materialYou && !batterySaver
+      ? appStateSettings["accentSystemColor"] == true &&
+              appStateSettings["materialYou"] &&
+              appStateSettings["batterySaver"] == false
           ? lightenPastel(
-              systemAccent ? themeData.colorScheme.primary : accentColor,
-              amount: 0.95)
-          : Palette.lightSurface
-      : materialYou && !batterySaver
+              themeData.colorScheme.primary,
+              amount: 0.96,
+            )
+          : appStateSettings["materialYou"]
+              ? (appStateSettings["batterySaver"]
+                  ? lightenPastel(accentColor, amount: 0.8)
+                  : lightenPastel(accentColor, amount: 0.92))
+              : (appStateSettings["batterySaver"]
+                  ? Color(0xFFF3F3F3)
+                  : Color(0xFFFFFFFF))
+      : appStateSettings["accentSystemColor"] == true &&
+              appStateSettings["materialYou"] &&
+              appStateSettings["batterySaver"] == false
           ? darkenPastel(
-              systemAccent ? themeData.colorScheme.primary : accentColor,
-              amount: 0.86)
-          : Palette.darkSurface;
-
+              themeData.colorScheme.primary,
+              amount: 0.85,
+            )
+          : appStateSettings["materialYou"]
+              ? darkenPastel(accentColor, amount: 0.8)
+              : Color(0xFF242424);
   return brightness == Brightness.light
       ? AppColors(
           colors: {
             "white": Colors.white,
-            "black": Color(0xFF111318),
+            "black": Colors.black,
             "textLight": appStateSettings["increaseTextContrast"]
                 ? Colors.black.withOpacity(0.7)
-                : materialYou
-                    ? Color(0xFF111318).withOpacity(0.5)
-                    : Palette.lightTextMuted,
-            // Fills for chips, inputs, tab selectors and list cards
-            "lightDarkAccent": materialYou
-                ? lightenPastel(accentColor, amount: 0.8)
-                : Palette.lightSurface,
+                : appStateSettings["materialYou"]
+                    ? Colors.black.withOpacity(0.4)
+                    : Color(0xFF888888),
+            "lightDarkAccent": appStateSettings["materialYou"]
+                ? lightenPastel(accentColor, amount: 0.6)
+                : Color(0xFFF7F7F7),
             "lightDarkAccentHeavyLight": lightDarkAccentHeavyLight,
-            "canvasContainer": materialYou
-                ? lightenPastel(accentColor, amount: 0.72)
-                : Palette.lightSurfaceMuted,
-            "lightDarkAccentHeavy": materialYou
-                ? lightenPastel(accentColor, amount: 0.66)
-                : Palette.lightSurfaceStrong,
-            "shadowColor": const Color(0x55303648),
-            "shadowColorLight": const Color(0x33303648),
-            "unPaidUpcoming": Color(0xFF3E8ED0),
-            "unPaidOverdue": Color(0xFF7158E2),
-            "incomeAmount": Palette.incomeLight,
-            "expenseAmount": Palette.expenseLight,
-            "warningOrange": Color(0xFFD9822B),
-            "starYellow": Color(0xFFFFC53D),
-            "dividerColor": materialYou ? Color(0x12000000) : Palette.lightDivider,
+            "canvasContainer": const Color(0xFFEBEBEB),
+            "lightDarkAccentHeavy": Color(0xFFEBEBEB),
+            "shadowColor": const Color(0x655A5A5A),
+            "shadowColorLight": const Color(0x2D5A5A5A),
+            "unPaidUpcoming": Color(0xFF58A4C2),
+            "unPaidOverdue": Color(0xFF6577E0),
+            "incomeAmount": Color(0xFF59A849),
+            "expenseAmount": Color(0xFFCA5A5A),
+            "warningOrange": Color(0xFFCA995A),
+            "starYellow": Color(0xFFFFD723),
+            "dividerColor": appStateSettings["materialYou"]
+                ? Color(0x0F000000)
+                : Color(0xFFF0F0F0),
             "standardContainerColor": getPlatform() == PlatformOS.isIOS
                 ? themeData.colorScheme.background
-                : materialYou
+                : appStateSettings["materialYou"]
                     ? lightenPastel(
                         themeData.colorScheme.secondaryContainer,
-                        amount: 0.45,
+                        amount: 0.3,
                       )
                     : lightDarkAccentHeavyLight,
           },
@@ -103,36 +83,34 @@ AppColors getAppColors(
       : AppColors(
           colors: {
             "white": Colors.black,
-            "black": Color(0xFFF2F3F5),
+            "black": Colors.white,
             "textLight": appStateSettings["increaseTextContrast"]
-                ? Colors.white.withOpacity(0.7)
-                : materialYou
-                    ? Colors.white.withOpacity(0.45)
-                    : Palette.darkTextMuted,
-            "lightDarkAccent": materialYou
-                ? darkenPastel(accentColor, amount: 0.8)
-                : Palette.darkSurface,
+                ? Colors.white.withOpacity(0.65)
+                : appStateSettings["materialYou"]
+                    ? Colors.white.withOpacity(0.25)
+                    : Color(0xFF494949),
+            "lightDarkAccent": appStateSettings["materialYou"]
+                ? darkenPastel(accentColor, amount: 0.83)
+                : Color(0xFF161616),
             "lightDarkAccentHeavyLight": lightDarkAccentHeavyLight,
-            "canvasContainer": materialYou
-                ? darkenPastel(accentColor, amount: 0.74)
-                : Palette.darkSurfaceMuted,
-            "lightDarkAccentHeavy": materialYou
-                ? darkenPastel(accentColor, amount: 0.62)
-                : Palette.darkSurfaceStrong,
-            "shadowColor": const Color(0x66000000),
-            "shadowColorLight": materialYou
+            "canvasContainer": const Color(0xFF242424),
+            "lightDarkAccentHeavy": const Color(0xFF444444),
+            "shadowColor": const Color(0x69BDBDBD),
+            "shadowColorLight": appStateSettings["materialYou"]
                 ? Colors.transparent
-                : const Color(0x55000000),
-            "unPaidUpcoming": Color(0xFF6CB2EB),
-            "unPaidOverdue": Color(0xFF9D8BFF),
-            "incomeAmount": Palette.incomeDark,
-            "expenseAmount": Palette.expenseDark,
-            "warningOrange": Color(0xFFF0A35E),
-            "starYellow": Color(0xFFFFD34D),
-            "dividerColor": materialYou ? Color(0x16FFFFFF) : Palette.darkDivider,
+                : Color(0x28747474),
+            "unPaidUpcoming": Color(0xFF7DB6CC),
+            "unPaidOverdue": Color(0xFF8395FF),
+            "incomeAmount": Color(0xFF62CA77),
+            "expenseAmount": Color(0xFFDA7272),
+            "warningOrange": Color(0xFFDA9C72),
+            "starYellow": Colors.yellow,
+            "dividerColor": appStateSettings["materialYou"]
+                ? Color(0x13FFFFFF)
+                : Color(0x6F363636),
             "standardContainerColor": getPlatform() == PlatformOS.isIOS
                 ? themeData.colorScheme.background
-                : materialYou
+                : appStateSettings["materialYou"]
                     ? darkenPastel(
                         themeData.colorScheme.secondaryContainer,
                         amount: 0.6,
@@ -417,8 +395,8 @@ ColorScheme getColorScheme(Brightness brightness) {
       brightness: Brightness.light,
       background: appStateSettings["materialYou"]
           ? lightenPastel(getSettingConstants(appStateSettings)["accentColor"],
-              amount: 0.9)
-          : Palette.lightCanvas,
+              amount: 0.91)
+          : Colors.white,
     );
   } else {
     return ColorScheme.fromSeed(
@@ -430,7 +408,7 @@ ColorScheme getColorScheme(Brightness brightness) {
               ? darkenPastel(
                   getSettingConstants(appStateSettings)["accentColor"],
                   amount: 0.92)
-              : Palette.darkCanvas,
+              : Colors.black,
     );
   }
 }
@@ -595,10 +573,10 @@ class CustomColorTheme extends StatelessWidget {
               ? Colors.black
               : appStateSettings["materialYou"]
                   ? darkenPastel(accentColor!, amount: 0.92)
-                  : Palette.darkCanvas)
+                  : Colors.black)
           : appStateSettings["materialYou"]
-              ? lightenPastel(accentColor!, amount: 0.9)
-              : Palette.lightCanvas,
+              ? lightenPastel(accentColor!, amount: 0.91)
+              : Colors.white,
     );
     return Theme(
       data: generateThemeDataWithExtension(

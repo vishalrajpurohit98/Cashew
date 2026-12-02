@@ -82,17 +82,16 @@ class FAB extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The accent colour, so the main action stands out on every page
     Color? containerColor = color != null
         ? color
         : isOutlined
-            ? Theme.of(context).colorScheme.onPrimary
-            : Theme.of(context).colorScheme.primary;
+            ? Theme.of(context).colorScheme.onSecondary
+            : Theme.of(context).colorScheme.secondary;
     Color? iconColor = color != null
         ? colorIcon
         : isOutlined
-            ? Theme.of(context).colorScheme.primary
-            : Theme.of(context).colorScheme.onPrimary;
+            ? Theme.of(context).colorScheme.secondary
+            : Theme.of(context).colorScheme.onSecondary;
 
     // Experiment with more vibrant FAB colors
     // Color? containerColor = color != null
