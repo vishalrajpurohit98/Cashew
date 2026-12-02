@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Security rules for the manual sync.
+// Paste this into the Firebase console: Build > Firestore Database > Rules > Publish.
+//
+// Every signed-in user can read and write only their own data, which lives
+// under users/{their user id}/... Nobody else can read or write anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
