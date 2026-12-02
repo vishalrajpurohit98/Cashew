@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:budget/database/tables.dart' hide Transaction;
 import 'package:budget/firebase_options.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/firebaseSyncConfig.dart';
 import 'package:budget/struct/firebaseSyncTransport.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/syncClient.dart';
@@ -20,6 +21,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------------------
 // Manual sync through your own Firebase project (works on the free Spark plan)
@@ -46,28 +48,134 @@ const bool googleAccountFeaturesEnabled = false;
 bool firebaseAvailable = false;
 bool firebaseSyncRunning = false;
 
+// True when the Firebase project came from a google-services.json that was
+// built into the app, false when it was imported inside the app
+bool firebaseConfiguredAtBuildTime = false;
+
+// The Firebase project imported inside the app, if any
+FirebaseSyncConfig? savedFirebaseSyncConfig;
+
+FirebaseOptions _optionsFromConfig(FirebaseSyncConfig config) {
+  return FirebaseOptions(
+    apiKey: config.apiKey,
+    appId: config.appId,
+    projectId: config.projectId,
+    messagingSenderId: config.messagingSenderId,
+    storageBucket: config.storageBucket,
+  );
+}
+
+void _firebaseReady() {
+  // Do not keep a second copy of the data in Firestore's offline cache,
+  // and never queue writes to be sent later on their own
+  fs.FirebaseFirestore.instance.settings =
+      const fs.Settings(persistenceEnabled: false);
+  firebaseAvailable = true;
+}
+
+// Called once when the app starts. Connects to, in order of preference:
+//  1. a Firebase project built into the app (google-services.json on Android,
+//     firebase_options.dart on web and iOS), if there is one
+//  2. the Firebase project imported inside the app (More > Sync)
+// If there is neither, the app runs without sync until one is imported.
 Future<void> initializeFirebase() async {
   try {
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.iOS) {
-      if (DefaultFirebaseOptions.isConfigured == false) {
-        print("Firebase is not configured for this platform");
+      if (DefaultFirebaseOptions.isConfigured) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+        firebaseConfiguredAtBuildTime = true;
+      }
+    } else {
+      await Firebase.initializeApp();
+      firebaseConfiguredAtBuildTime = true;
+    }
+  } catch (e) {
+    print("No Firebase project is built into the app: " + e.toString());
+    firebaseConfiguredAtBuildTime = false;
+  }
+
+  try {
+    if (firebaseConfiguredAtBuildTime == false) {
+      SharedPreferences preferences = await SharedPreferences.getInstance();
+      savedFirebaseSyncConfig = FirebaseSyncConfig.decode(
+          preferences.getString(firebaseSyncConfigKey));
+      if (savedFirebaseSyncConfig == null) {
+        print("No Firebase project has been set up for sync yet");
         return;
       }
       await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
+        options: _optionsFromConfig(savedFirebaseSyncConfig!),
       );
-    } else {
-      // Android reads android/app/google-services.json at build time
-      await Firebase.initializeApp();
     }
-    // Do not keep a second copy of the data in Firestore's offline cache,
-    // and never queue writes to be sent later on their own
-    fs.FirebaseFirestore.instance.settings =
-        const fs.Settings(persistenceEnabled: false);
-    firebaseAvailable = true;
+    _firebaseReady();
   } catch (e) {
     print("Firebase is not available: " + e.toString());
     firebaseAvailable = false;
+  }
+}
+
+// Connects the app to the Firebase project described by a google-services.json
+// file and remembers it. Throws FirebaseSyncConfigException or
+// FirebaseSyncException with a readable message if that is not possible.
+Future<void> setUpFirebaseSync(String googleServicesJson) async {
+  if (firebaseAvailable)
+    throw FirebaseSyncException(
+        "Sync is already set up. Remove the current setup first.");
+  FirebaseSyncConfig config = FirebaseSyncConfig.fromGoogleServicesJson(
+    googleServicesJson,
+    packageName: "com.budget.tracker_app",
+  );
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(options: _optionsFromConfig(config));
+    } else if (Firebase.app().options.projectId != config.projectId ||
+        Firebase.app().options.appId != config.appId) {
+      // A different project was connected earlier in this run of the app.
+      // Firebase cannot switch projects while running, so save and restart.
+      SharedPreferences preferences = await SharedPreferences.getInstance();
+      await preferences.setString(firebaseSyncConfigKey, config.encode());
+      throw FirebaseSyncException(
+          "Saved. Close the app completely and open it again to finish.");
+    }
+  } on FirebaseSyncException {
+    rethrow;
+  } catch (e) {
+    print("Could not connect to Firebase: " + e.toString());
+    throw FirebaseSyncException(
+        "Could not connect to this Firebase project: " + e.toString());
+  }
+  SharedPreferences preferences = await SharedPreferences.getInstance();
+  await preferences.setString(firebaseSyncConfigKey, config.encode());
+  savedFirebaseSyncConfig = config;
+  _firebaseReady();
+}
+
+// Forgets the Firebase project imported inside the app. Data on this device
+// and in Firebase is left alone. Sync stays off until a project is imported
+// again; the app has to be restarted before a different one can be used.
+Future<void> removeFirebaseSyncSetup() async {
+  if (firebaseConfiguredAtBuildTime)
+    throw FirebaseSyncException(
+        "This Firebase project is built into the app and cannot be removed here.");
+  try {
+    if (firebaseAvailable) await FirebaseAuth.instance.signOut();
+  } catch (e) {
+    print("Could not sign out: " + e.toString());
+  }
+  SharedPreferences preferences = await SharedPreferences.getInstance();
+  await preferences.remove(firebaseSyncConfigKey);
+  savedFirebaseSyncConfig = null;
+  firebaseAvailable = false;
+}
+
+String? get firebaseSyncProjectId {
+  if (firebaseAvailable == false) return null;
+  try {
+    return Firebase.app().options.projectId;
+  } catch (e) {
+    return null;
   }
 }
 
@@ -124,7 +232,7 @@ Future<void> firebaseSyncSignOut() async {
 void _throwIfUnavailable() {
   if (firebaseAvailable == false)
     throw FirebaseSyncException(
-        "Firebase is not set up in this build of the app. See SETUP.md.");
+        "Sync is not set up yet. Open More > Sync and import your google-services.json.");
 }
 
 String firebaseErrorMessage(Object error) {

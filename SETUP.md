@@ -6,103 +6,91 @@ This is a personal build of [Cashew](https://github.com/jameskokoska/Cashew) (GP
 - **Sync goes through your own Firebase project** (free Spark plan), with an email and password.
 - **Sync is manual.** It runs only when you press **Sync now**. Nothing syncs on launch, after a change, or in the background.
 
-GitHub builds the Android app for you. You need a GitHub account and a Google account, nothing installed on your computer.
-
-Do the steps in this order. Steps 2 and 3 are needed once.
+There are two independent parts. Do A to use the app; do B only if you want GitHub to build it for you.
 
 ---
 
-## 1. Put the code on GitHub
+## A. Use the app
 
-1. On GitHub, create a new repository (private is fine). Do not add a README or licence.
-2. Upload this folder to it. From a computer with git:
+### 1. Install
 
-   ```
-   cd Cashew-main
-   git init -b main
-   git add -A
-   git commit -m "Cashew personal build"
-   git remote add origin https://github.com/YOUR-NAME/YOUR-REPO.git
-   git push -u origin main
-   ```
+Download the `.apk` on your phone and open it. Android will ask you to allow installs from your browser or file manager.
 
-   Without git: install [GitHub Desktop](https://desktop.github.com), choose **Add local repository**, pick this folder, and publish it.
+> **If you have Cashew from Google Play installed:** Android will refuse to install this over it. First export your data there (**Settings → Backups → Export Cashew Data File**), uninstall it, install this build, then **Import Cashew Data File**.
 
-The first build starts on its own after the push. It will work, but **wait to install it until steps 2 and 3 are done**, so the app has sync and a permanent signing key.
+The app is fully usable at this point. The rest is only for sync.
 
-## 2. Create your Firebase project (for sync)
+### 2. Turn on sync (once, about 5 minutes)
 
-1. Go to <https://console.firebase.google.com> and **Add project**. Google Analytics is not needed. The project stays on the free **Spark** plan; do not upgrade.
-2. **Authentication** → Get started → **Sign-in method** → **Email/Password** → Enable → Save.
-3. **Firestore Database** → Create database → pick the location nearest to you → **Start in production mode**.
-4. In Firestore, open the **Rules** tab, replace everything with the contents of [`budget/firestore.rules`](budget/firestore.rules), and press **Publish**. These rules let each signed-in user reach only their own data.
-5. **Project settings** (gear icon) → **Your apps** → Android icon. Enter the package name exactly:
+Open **More → Sync** in the app. It shows these same steps, with buttons that copy the text you need.
 
-   ```
-   com.budget.tracker_app
-   ```
+In a browser, at <https://console.firebase.google.com>:
 
-   Register the app and **download `google-services.json`**. Skip the remaining steps of that wizard.
-6. In your GitHub repository: **Settings → Secrets and variables → Actions → New repository secret**.
-   - Name: `GOOGLE_SERVICES_JSON`
-   - Value: open the downloaded `google-services.json` in a text editor, copy all of it, paste.
+1. **Add project.** Analytics is not needed. Stay on the free Spark plan.
+2. **Build → Authentication → Get started → Email/Password → Enable → Save.**
+3. **Build → Firestore Database → Create database → production mode.** Then open the **Rules** tab, replace everything with the rules from the app's **Copy rules** button (also in [`budget/firestore.rules`](budget/firestore.rules)), and press **Publish**.
+4. **Project settings (gear) → Your apps → Android.** Package name `com.budget.tracker_app`. Register, and download **`google-services.json`**.
 
-Without this secret the app still builds and works, but the Sync page says sync is not set up.
+Back in the app:
 
-## 3. Add a signing key
+5. Press **Choose google-services.json** and pick the file. Then press **Create account** with an email and password.
 
-Android only installs an update over an existing app if both are signed with the same key. Without your own key, every build gets a throwaway key, and you would have to uninstall the app (losing unsynced data) before each update.
+On every other device: install the app, choose the same `google-services.json`, and **Login** with the same email and password.
 
-Add four more repository secrets (same place as in step 2):
+### 3. Sync
 
-| Secret | Value |
-| --- | --- |
-| `KEYSTORE_BASE64` | your keystore file, base64 encoded (one long line) |
-| `KEYSTORE_PASSWORD` | the keystore password |
-| `KEY_ALIAS` | the key alias |
-| `KEY_PASSWORD` | the key password |
+Press **Sync now**. It uploads this device's data and merges in what changed on your other devices. To move a change from phone A to phone B: **Sync now** on A, then on B.
 
-If you were given a `signing` folder together with this code, it already contains a keystore and a `github-secrets.txt` with these four values ready to paste. The folder is deliberately not part of the repository.
-
-To make your own key instead, on any computer with Java installed:
-
-```
-keytool -genkeypair -v -keystore cashew-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias cashew
-base64 -w 0 cashew-release.jks > keystore-base64.txt      # macOS: base64 -i cashew-release.jks -o keystore-base64.txt
-```
-
-**Keep the keystore file and its password somewhere safe, and never commit them to the repository.** If you lose them you can never update the installed app again, only uninstall and reinstall. Anyone who has them can produce an app that installs as an update over yours.
-
-## 4. Build and install
-
-1. In your repository open **Actions → Build Android app → Run workflow**. A build takes roughly 10 to 20 minutes.
-2. When it is green, open **Releases** and download the `.apk` on your phone.
-3. Open the file to install. Android will ask you to allow installs from your browser or file manager.
-
-Every later push to `main` builds a new release automatically.
-
-> **If you already have Cashew from Google Play installed:** this build uses the same app ID but a different signing key, so Android will refuse to install it over the Play version. First export your data in the Play version (**Settings → Backups → Export Cashew Data File**), uninstall it, install this build, then **Import Cashew Data File**.
-
-## 5. Sync
-
-1. In the app: **More → Sync** (on tablets, the sync button in the sidebar).
-2. First device: enter an email and a password and press **Create account**. Other devices: enter the same email and password and press **Login**.
-3. Press **Sync now**.
-
-Each press uploads this device's data and merges in what changed on your other devices. To move a change from phone A to phone B: **Sync now** on A, then **Sync now** on B.
-
-Once you have created your account you can stop anyone else from registering in your project: Firebase console → Authentication → Settings → User actions → untick **Enable create (sign-up)**.
+Optional, once your account exists: stop anyone else registering in your project at Firebase console → Authentication → Settings → User actions → untick **Enable create (sign-up)**.
 
 ---
 
-## How sync stores your data
+## B. Build it on GitHub (optional)
+
+GitHub builds a new APK every time the code changes. Nothing about Firebase goes on GitHub.
+
+1. **Put the code in a repository.** Create an empty repository on GitHub (private is fine), then either:
+   - install [GitHub Desktop](https://desktop.github.com), choose **Add local repository**, pick this folder, and publish it; or
+   - with git:
+
+     ```
+     cd Cashew-main
+     git init -b main && git add -A && git commit -m "Cashew personal build"
+     git remote add origin https://github.com/YOUR-NAME/YOUR-REPO.git
+     git push -u origin main
+     ```
+
+2. **Add one secret.** In the repository: **Settings → Secrets and variables → Actions → New repository secret**. Name it `SIGNING_KEY` and paste the single line from `SIGNING_KEY.txt` (it came with this code, separately from the repository).
+
+3. **Get the app.** The build starts on its own after a push; you can also start it from **Actions → Build Android app → Run workflow**. After roughly 10 to 20 minutes the APK is under **Releases**.
+
+### Why the signing key matters
+
+Android only installs an update over an existing app if both are signed with the same key. `SIGNING_KEY` holds the key the provided APK was signed with, so GitHub builds install over it and over each other. Without the secret each build gets a throwaway key and cannot update an installed app.
+
+**Keep `SIGNING_KEY.txt` private and backed up, and never commit it.** If you lose it you can never update the installed app again, only uninstall and reinstall. Anyone who has it can produce an app that installs as an update over yours.
+
+To use a key of your own instead (needs Java):
+
+```
+keytool -genkeypair -v -keystore keystore.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias cashew
+printf 'storeFile=keystore.jks\nstorePassword=YOUR-PASSWORD\nkeyAlias=cashew\nkeyPassword=YOUR-PASSWORD\n' > key.properties
+tar -czf - keystore.jks key.properties | base64 -w 0 > SIGNING_KEY.txt     # macOS: base64 without -w 0
+```
+
+---
+
+## Reference
+
+### How sync stores your data
 
 - `users/{your user id}/devices/{device id}` holds the details of one device's latest upload.
 - `users/{your user id}/devices/{device id}/chunks/…` holds that device's database, gzip-compressed and cut into pieces of at most 700 KB (a Firestore document is limited to 1 MiB).
 - A sync costs about one read per device, plus one write per 700 KB of compressed data when this device has changes, plus one read per 700 KB for each other device that has changes. The Spark plan allows 50,000 reads and 20,000 writes per day and 1 GiB of storage, so normal use stays far below the limits.
 - When two devices changed the same item, the most recent change wins. This is the merge logic of the original app, unchanged.
+- The app remembers which Firebase project to use on the device. **More → Sync → Disconnect from this project** forgets it without deleting anything.
 
-## What was removed or hidden
+### What was removed or hidden
 
 These depended on the original developer's Google and Firebase projects and cannot work in a build signed with your key:
 
@@ -113,17 +101,16 @@ These depended on the original developer's Google and Firebase projects and cann
 
 For backups, use **Settings → Backups → Export / Import Cashew Data File**, which saves the whole database to a file you control.
 
-## Building on your own computer (optional)
+### Building on your own computer
 
 ```
 cd budget
-# put google-services.json in android/app/ and, to sign, key.properties in android/
 flutter pub get
 flutter build apk --release --no-tree-shake-icons
 ```
 
-Use Flutter **3.19.6** and Java **17**; the project's Gradle setup does not build with newer Flutter releases. Web and iOS are not set up: to try them, fill in `budget/lib/firebase_options.dart` with the values from your Firebase project.
+Use Flutter **3.19.6** and Java **17**; the project's Gradle setup does not build with newer Flutter releases. To sign, put `keystore.jks` in `android/app/` and `key.properties` in `android/`. If you would rather build your Firebase project into the app than connect it in the app, put `google-services.json` in `android/app/`. Web and iOS are not set up: to try them, fill in `budget/lib/firebase_options.dart`.
 
-## Licence
+### Licence
 
 Cashew is © James Kokoska and contributors, licensed under GPL-3.0 (see `LICENSE`). This modified version is distributed under the same licence. If you share the APK with anyone, you must also make this source code available to them. If Cashew is useful to you, consider supporting the original developer.

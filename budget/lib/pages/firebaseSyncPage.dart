@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:budget/colors.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/struct/firebaseSync.dart';
+import 'package:budget/struct/firebaseSyncConfig.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/syncClient.dart';
 import 'package:budget/widgets/button.dart';
@@ -14,6 +18,9 @@ import 'package:budget/widgets/textInput.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/viewAllTransactionsButton.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/material.dart';
 
 // Sign in to your own Firebase project and sync by hand.
@@ -161,24 +168,219 @@ class _FirebaseSyncPageState extends State<FirebaseSyncPage> {
     );
   }
 
+  // ---- First time setup: connect the app to your Firebase project ----
+
+  Future<void> _connect(String googleServicesJson) async {
+    await _run(() async {
+      await setUpFirebaseSync(googleServicesJson);
+      openSnackbar(
+        SnackbarMessage(
+          title: "Connected to " + (firebaseSyncProjectId ?? "Firebase"),
+          description: "Now create your account or log in",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.cloud_done_outlined
+              : Icons.cloud_done_rounded,
+        ),
+      );
+    });
+  }
+
+  Future<void> _chooseFile() async {
+    if (_busy) return;
+    String contents;
+    try {
+      // No file type filter: some file managers grey out .json files
+      FilePickerResult? result =
+          await FilePicker.platform.pickFiles(withData: true);
+      if (result == null) return;
+      List<int>? bytes = result.files.single.bytes;
+      if (bytes == null && kIsWeb == false)
+        bytes = await File(result.files.single.path ?? "").readAsBytes();
+      if (bytes == null) throw FirebaseSyncException("Could not read the file");
+      if (bytes.length > 1024 * 1024)
+        throw FirebaseSyncException(
+            "That file is too large to be a google-services.json file.");
+      contents = utf8.decode(bytes, allowMalformed: true);
+    } catch (e) {
+      _showError(e);
+      return;
+    }
+    await _connect(contents);
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    if (_busy) return;
+    ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
+    String contents = data?.text ?? "";
+    if (contents.trim() == "") {
+      _showError(FirebaseSyncException(
+          "The clipboard is empty. Copy the contents of google-services.json first."));
+      return;
+    }
+    await _connect(contents);
+  }
+
+  Future<void> _removeSetup() async {
+    dynamic result = await openPopup(
+      context,
+      icon: appStateSettings["outlinedIcons"]
+          ? Icons.link_off_outlined
+          : Icons.link_off_rounded,
+      title: "Disconnect from Firebase?",
+      description:
+          "Nothing is deleted, on this device or in Firebase. To connect to a different project afterwards, close the app completely and open it again first.",
+      onCancelLabel: "cancel".tr(),
+      onCancel: () => popRoute(context, false),
+      onSubmitLabel: "Disconnect",
+      onSubmit: () => popRoute(context, true),
+    );
+    if (result != true) return;
+    await _run(() async {
+      await removeFirebaseSyncSetup();
+    });
+  }
+
+  Widget _step(String number, String title, String detail, {Widget? action}) {
+    return Padding(
+      padding:
+          const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Theme.of(context).colorScheme.secondaryContainer,
+            ),
+            child: TextFont(
+              text: number,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              textColor: Theme.of(context).colorScheme.onSecondaryContainer,
+            ),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 3),
+                  child: TextFont(
+                    text: title,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    maxLines: 3,
+                  ),
+                ),
+                SizedBox(height: 3),
+                TextFont(
+                  text: detail,
+                  fontSize: 14,
+                  maxLines: 20,
+                  textColor: getColor(context, "textLight"),
+                ),
+                if (action != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 8),
+                    child: action,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _notAvailable() {
     return [
-      Padding(
-        padding: const EdgeInsetsDirectional.only(top: 30, bottom: 10),
-        child: Icon(
-          appStateSettings["outlinedIcons"]
-              ? Icons.cloud_off_outlined
-              : Icons.cloud_off_rounded,
-          size: 60,
-          color: Theme.of(context).colorScheme.secondary,
+      SizedBox(height: 6),
+      _paragraph(
+          "Sync uses your own free Firebase project. Set it up once, in a browser, then connect this app to it."),
+      SizedBox(height: 6),
+      _step(
+        "1",
+        "Create a Firebase project",
+        "At console.firebase.google.com press Add project. Analytics is not needed and the free Spark plan is enough.",
+        action: LowKeyButton(
+          onTap: () => copyToClipboard("https://console.firebase.google.com"),
+          text: "Copy link",
         ),
       ),
-      _paragraph("Sync is not set up in this build", faint: false),
+      _step(
+        "2",
+        "Turn on Email/Password sign-in",
+        "Build > Authentication > Get started > Email/Password > Enable > Save.",
+      ),
+      _step(
+        "3",
+        "Create the database and protect it",
+        "Build > Firestore Database > Create database > production mode. Then open its Rules tab, replace everything with the rules below, and press Publish.",
+        action: LowKeyButton(
+          onTap: () => copyToClipboard(firebaseSyncSecurityRules),
+          text: "Copy rules",
+        ),
+      ),
+      _step(
+        "4",
+        "Add an Android app and download its file",
+        "Project settings (gear icon) > Your apps > Android. Use the package name below, register, and download google-services.json.",
+        action: LowKeyButton(
+          onTap: () => copyToClipboard("com.budget.tracker_app"),
+          text: "Copy package name",
+        ),
+      ),
+      _step(
+        "5",
+        "Connect this app",
+        "Choose the google-services.json you downloaded. On other devices, use the same file.",
+      ),
+      SizedBox(height: 6),
+      Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
+        child: Button(
+          label: "Choose google-services.json",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.upload_file_outlined
+              : Icons.upload_file_rounded,
+          expandedLayout: true,
+          disabled: _busy,
+          onTap: _chooseFile,
+        ),
+      ),
+      SizedBox(height: 10),
+      Center(
+        child: LowKeyButton(
+          onTap: _pasteFromClipboard,
+          text: "Paste its contents from the clipboard instead",
+        ),
+      ),
+      SizedBox(height: 14),
       _paragraph(
-          "This copy of the app was built without a Firebase project. Add your google-services.json and build again - the steps are in SETUP.md in the repository."),
-      _paragraph(
-          "Everything else works normally, and your data is stored on this device."),
+          "Until then everything else works normally, and your data stays on this device."),
+      SizedBox(height: 20),
     ];
+  }
+
+  Widget _projectFooter() {
+    return Column(
+      children: [
+        SizedBox(height: 16),
+        _paragraph("Firebase project: " + (firebaseSyncProjectId ?? "")),
+        if (firebaseConfiguredAtBuildTime == false)
+          Center(
+            child: LowKeyButton(
+              onTap: _removeSetup,
+              text: "Disconnect from this project",
+            ),
+          ),
+        SizedBox(height: 20),
+      ],
+    );
   }
 
   List<Widget> _signedOut() {
@@ -245,6 +447,7 @@ class _FirebaseSyncPageState extends State<FirebaseSyncPage> {
       SizedBox(height: 14),
       _paragraph(
           "Use the same email and password on every device you want to keep in sync."),
+      _projectFooter(),
     ];
   }
 

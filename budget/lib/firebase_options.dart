@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart'
 
 /// Firebase configuration for YOUR OWN Firebase project.
 ///
-/// Android does not use this file: it reads `android/app/google-services.json`
-/// (download it from the Firebase console, see SETUP.md).
+/// Android does not use this file: the Firebase project is connected inside
+/// the app (More > Sync), see SETUP.md.
 ///
 /// Fill in [web] and/or [ios] only if you build for those platforms. The
 /// values are in the Firebase console under Project settings > Your apps.

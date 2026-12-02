@@ -3,13 +3,10 @@
 # Runs on every push to main, and on demand from the Actions tab
 # ("Build Android app" > "Run workflow").
 #
-# Optional repository secrets (Settings > Secrets and variables > Actions):
-#   GOOGLE_SERVICES_JSON   contents of your Firebase google-services.json (enables sync)
-#   KEYSTORE_BASE64        your signing keystore, base64 encoded
-#   KEYSTORE_PASSWORD      keystore password
-#   KEY_ALIAS              key alias
-#   KEY_PASSWORD           key password
-# See SETUP.md for how to get each of them.
+# One optional repository secret (Settings > Secrets and variables > Actions):
+#   SIGNING_KEY   your signing key, as one line of text (see SETUP.md)
+#
+# Firebase needs no secret: the Firebase project is connected inside the app.
 
 name: Build Android app
 
@@ -47,44 +44,27 @@ jobs:
           flutter-version: "3.19.6"
           cache: true
 
-      - name: Add Firebase config
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -f android/app/google-services.json ]; then
-            echo "Using the google-services.json committed to the repository"
-          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-            echo "Using google-services.json from the GOOGLE_SERVICES_JSON secret"
-          else
-            echo "::warning::No google-services.json found - the app will be built WITHOUT sync. See SETUP.md."
-          fi
-
       - name: Add signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
-            {
-              echo "storeFile=keystore.jks"
-              echo "storePassword=$KEYSTORE_PASSWORD"
-              echo "keyAlias=$KEY_ALIAS"
-              echo "keyPassword=$KEY_PASSWORD"
-            } > android/key.properties
-            echo "Signing with your keystore"
+          if [ -n "$SIGNING_KEY" ]; then
+            mkdir -p "$RUNNER_TEMP/signing"
+            # SIGNING_KEY is a base64 encoded .tar.gz holding keystore.jks and key.properties
+            printf '%s' "$SIGNING_KEY" | tr -d '[:space:]' | base64 --decode | tar -xz -C "$RUNNER_TEMP/signing"
+            cp "$RUNNER_TEMP/signing/keystore.jks" android/app/keystore.jks
+            cp "$RUNNER_TEMP/signing/key.properties" android/key.properties
+            rm -r "$RUNNER_TEMP/signing"
+            echo "Signing with your key"
           else
-            echo "::warning::No signing key set - this APK is signed with a throwaway key, so it cannot be installed as an update over an earlier build. See SETUP.md."
+            echo "::warning::No SIGNING_KEY secret - this APK is signed with a throwaway key, so it cannot be installed as an update over an earlier build. See SETUP.md."
           fi
 
       - name: Get packages
         run: flutter pub get
 
       - name: Run tests
-        run: flutter test test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart
+        run: flutter test test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart
 
       - name: Build APK
         run: flutter build apk --release --no-tree-shake-icons

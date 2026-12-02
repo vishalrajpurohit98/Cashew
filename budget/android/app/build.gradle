@@ -24,13 +24,11 @@ if (flutterVersionName == null) {
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply from: "$flutterRoot/packages/flutter_tools/gradle/flutter.gradle"
-// Firebase (used for the manual sync) is only wired in when you have added the
-// google-services.json of YOUR OWN Firebase project. Without it the app still
-// builds and works, just without sync. See SETUP.md.
+// The Firebase project used for the manual sync is normally connected inside
+// the app (More > Sync). Optionally, build YOUR OWN project in by adding its
+// google-services.json next to this file. See SETUP.md.
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
-} else {
-    logger.warn("google-services.json not found: building without Firebase sync")
 }
 
 def keystoreProperties = new Properties()
