@@ -64,9 +64,19 @@ GitHub builds a new APK every time the code changes. Nothing about Firebase goes
 
 3. **Get the app.** The build starts on its own after a push; you can also start it from **Actions → Build Android app → Run workflow**. After roughly 10 to 20 minutes the APK is under **Releases**.
 
+### Web version
+
+The same repository also publishes a web version of the app with GitHub Pages.
+
+1. One-time: in the repository open **Settings → Pages** and set **Source** to **GitHub Actions**. On GitHub's free plan this needs the repository to be public.
+2. Run **Actions → Deploy web app → Run workflow** (it also runs on every push).
+3. Open `https://YOUR-NAME.github.io/YOUR-REPO/`.
+
+The web version keeps its own copy of the data in that browser. Connect it to Firebase exactly like the phone: **More → Sync → Choose google-services.json**, log in with the same email and password, and press **Sync now**. The page itself is public, but it holds no data until someone logs in, and clearing the browser's site data erases the copy stored there, so sync before you do that.
+
 ### Why the signing key matters
 
-Android only installs an update over an existing app if both are signed with the same key. `SIGNING_KEY` holds the key the provided APK was signed with, so GitHub builds install over it and over each other. Without the secret each build gets a throwaway key and cannot update an installed app.
+Android only installs an update over an existing app if both are signed with the same key. `SIGNING_KEY` holds the key the provided APK was signed with, so GitHub builds install over it and over each other. Without the secret a build gets a throwaway key, cannot update an installed app, and is not published under Releases.
 
 **Keep `SIGNING_KEY.txt` private and backed up, and never commit it.** If you lose it you can never update the installed app again, only uninstall and reinstall. Anyone who has it can produce an app that installs as an update over yours.
 

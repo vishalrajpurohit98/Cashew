@@ -45,6 +45,7 @@ jobs:
           cache: true
 
       - name: Add signing key
+        id: signing
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
@@ -55,9 +56,11 @@ jobs:
             cp "$RUNNER_TEMP/signing/keystore.jks" android/app/keystore.jks
             cp "$RUNNER_TEMP/signing/key.properties" android/key.properties
             rm -r "$RUNNER_TEMP/signing"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Signing with your key"
           else
-            echo "::warning::No SIGNING_KEY secret - this APK is signed with a throwaway key, so it cannot be installed as an update over an earlier build. See SETUP.md."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No SIGNING_KEY secret - nothing will be published under Releases. This APK is signed with a throwaway key and cannot be installed as an update. Add the secret and run this workflow again. See SETUP.md."
           fi
 
       - name: Get packages
@@ -84,7 +87,10 @@ jobs:
           path: ${{ github.workspace }}/${{ steps.apk.outputs.name }}
           if-no-files-found: error
 
+      # Only properly signed builds are published, so that everything under
+      # Releases can be installed as an update over the previous one
       - name: Publish release
+        if: steps.signing.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}

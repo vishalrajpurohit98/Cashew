@@ -1,0 +1,66 @@
+# Builds the web version and publishes it with GitHub Pages at
+#   https://<your-name>.github.io/<repository-name>/
+#
+# Runs on every push to main, and on demand from the Actions tab
+# ("Deploy web app" > "Run workflow").
+#
+# One-time setup: in the repository open Settings > Pages and set
+# "Source" to "GitHub Actions". See SETUP.md.
+
+name: Deploy web app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: budget
+    steps:
+      - uses: actions/checkout@v4
+
+      # The project is pinned to this Flutter version (see pubspec.lock)
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.19.6"
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart
+
+      # The site lives in a sub folder named after the repository
+      - name: Build web app
+        run: flutter build web --release --no-tree-shake-icons --base-href "/${{ github.event.repository.name }}/"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: budget/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

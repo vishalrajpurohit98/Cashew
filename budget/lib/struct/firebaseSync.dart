@@ -55,6 +55,11 @@ bool firebaseConfiguredAtBuildTime = false;
 // The Firebase project imported inside the app, if any
 FirebaseSyncConfig? savedFirebaseSyncConfig;
 
+// The imported project Firebase was started with in this run of the app.
+// Firebase cannot switch projects while running, so this stays set even
+// after disconnecting.
+FirebaseSyncConfig? _activeFirebaseConfig;
+
 FirebaseOptions _optionsFromConfig(FirebaseSyncConfig config) {
   return FirebaseOptions(
     apiKey: config.apiKey,
@@ -108,6 +113,7 @@ Future<void> initializeFirebase() async {
       await Firebase.initializeApp(
         options: _optionsFromConfig(savedFirebaseSyncConfig!),
       );
+      _activeFirebaseConfig = savedFirebaseSyncConfig;
     }
     _firebaseReady();
   } catch (e) {
@@ -128,10 +134,13 @@ Future<void> setUpFirebaseSync(String googleServicesJson) async {
     packageName: "com.budget.tracker_app",
   );
   try {
-    if (Firebase.apps.isEmpty) {
+    // Do not ask Firebase which apps exist here: on the web that fails until
+    // the first app has been created
+    if (_activeFirebaseConfig == null) {
       await Firebase.initializeApp(options: _optionsFromConfig(config));
-    } else if (Firebase.app().options.projectId != config.projectId ||
-        Firebase.app().options.appId != config.appId) {
+      _activeFirebaseConfig = config;
+    } else if (_activeFirebaseConfig!.projectId != config.projectId ||
+        _activeFirebaseConfig!.appId != config.appId) {
       // A different project was connected earlier in this run of the app.
       // Firebase cannot switch projects while running, so save and restart.
       SharedPreferences preferences = await SharedPreferences.getInstance();
@@ -172,6 +181,7 @@ Future<void> removeFirebaseSyncSetup() async {
 
 String? get firebaseSyncProjectId {
   if (firebaseAvailable == false) return null;
+  if (_activeFirebaseConfig != null) return _activeFirebaseConfig!.projectId;
   try {
     return Firebase.app().options.projectId;
   } catch (e) {
