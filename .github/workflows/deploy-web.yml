@@ -48,7 +48,12 @@ jobs:
 
       # The site lives in a sub folder named after the repository
       - name: Build web app
-        run: flutter build web --release --no-tree-shake-icons --base-href "/${{ github.event.repository.name }}/"
+        run: |
+          flutter build web --release --no-tree-shake-icons --pwa-strategy=none --base-href "/${{ github.event.repository.name }}/"
+          # No offline copy: a normal reload always gets the newest version.
+          # This worker also clears copies saved by earlier versions.
+          cp web_overrides/flutter_service_worker.js build/web/flutter_service_worker.js
+          sed -i "s/__BUILD_ID__/${{ github.sha }}/" build/web/index.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -141,6 +141,9 @@
       var loading = document.querySelector('#loading');
       // Download main.dart.js
       _flutter.loader.loadEntrypoint({
+        // The build id changes with every deploy, so a reload never uses an
+        // old copy of the app from the browser's cache
+        entrypointUrl: "main.dart.js?v=__BUILD_ID__",
         serviceWorker: {
           serviceWorkerVersion: serviceWorkerVersion,
         }
