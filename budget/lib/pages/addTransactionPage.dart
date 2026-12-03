@@ -35,6 +35,7 @@ import 'package:budget/struct/initializeNotifications.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/openSnackbar.dart';
+import 'package:budget/struct/undoActions.dart';
 import 'package:budget/widgets/radioItems.dart';
 import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectCategory.dart';
@@ -556,6 +557,13 @@ class _AddTransactionPageState extends State<AddTransactionPage>
         createdTransaction,
         originalTransaction: widget.transaction,
       );
+
+      if (rowId != null && widget.transaction != null) {
+        offerUndoEdit(widget.transaction!,
+            description: (widget.transaction!.name.trim() == ""
+                ? null
+                : widget.transaction!.name.trim()));
+      }
 
       if (rowId != null) {
         final Transaction transactionJustAdded =
@@ -3458,13 +3466,10 @@ void deleteTransactionPopup(
       popRoute(context);
     }
     openLoadingPopupTryCatch(() async {
-      await database.deleteTransaction(transaction.transactionPk);
-      openSnackbar(
-        SnackbarMessage(
-          title: "deleted-transaction".tr(),
-          icon: Icons.delete,
-          description: transactionName,
-        ),
+      await deleteTransactionsWithUndo(
+        [transaction.transactionPk],
+        title: "deleted-transaction".tr(),
+        description: transactionName,
       );
     });
   }
@@ -3546,17 +3551,14 @@ Future deleteTransactionsPopup(
       popRoute(context);
     }
     openLoadingPopupTryCatch(() async {
-      await database.deleteTransactions(transactionPks);
-      openSnackbar(
-        SnackbarMessage(
-          title: "deleted-transactions".tr(),
-          icon: Icons.delete,
-          description: transactionPks.length.toString() +
-              " " +
-              (transactionPks.length == 1
-                  ? "transaction".tr().toLowerCase()
-                  : "transactions".tr().toLowerCase()),
-        ),
+      await deleteTransactionsWithUndo(
+        transactionPks,
+        title: "deleted-transactions".tr(),
+        description: transactionPks.length.toString() +
+            " " +
+            (transactionPks.length == 1
+                ? "transaction".tr().toLowerCase()
+                : "transactions".tr().toLowerCase()),
       );
     });
   }

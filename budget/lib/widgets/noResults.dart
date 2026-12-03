@@ -2,6 +2,7 @@ import 'package:budget/colors.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/fadeIn.dart';
 import 'package:budget/widgets/textWidgets.dart';
+import 'package:budget/widgets/tappable.dart';
 import 'package:flutter/material.dart';
 
 class NoResults extends StatelessWidget {
@@ -11,7 +12,14 @@ class NoResults extends StatelessWidget {
     this.tintColor,
     this.padding,
     this.noSearchResultsVariation = false,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
   }) : super(key: key);
+  // An optional next step under the message, e.g. "Add a subscription"
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
   final String message;
   final Color? tintColor;
   final EdgeInsetsDirectional? padding;
@@ -82,10 +90,54 @@ class NoResults extends StatelessWidget {
                   textAlign: TextAlign.center,
                   textColor: getColor(context, "textLight"),
                 ),
+                if (actionLabel != null && onAction != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 16),
+                    child: EmptyStateAction(
+                      label: actionLabel!,
+                      icon: actionIcon,
+                      onTap: onAction!,
+                    ),
+                  ),
                 // Lottie.asset('assets/animations/search-animation.json'),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyStateAction extends StatelessWidget {
+  const EmptyStateAction(
+      {required this.label, required this.onTap, this.icon, super.key});
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    return Tappable(
+      color: scheme.primary,
+      borderRadius: 100,
+      onTap: onTap,
+      child: Padding(
+        padding:
+            const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon ?? Icons.add_rounded, size: 20, color: scheme.onPrimary),
+            SizedBox(width: 8),
+            TextFont(
+              text: label,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              textColor: scheme.onPrimary,
+            ),
+          ],
         ),
       ),
     );

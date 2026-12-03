@@ -675,3 +675,10 @@ ThemeData getDarkTheme() {
     accentColor: getSettingConstants(appStateSettings)["accentColor"],
   );
 }
+
+// Secondary text that stays readable on dark backgrounds (the app's
+// "textLight" is very faint there)
+Color softTextColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? Colors.white.withOpacity(0.64)
+        : getColor(context, "textLight");

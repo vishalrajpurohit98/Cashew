@@ -117,128 +117,242 @@ class _CreditCardSummaryState extends State<CreditCardSummary> {
   }
 
   Widget _buildCard(BuildContext context, CreditCardStatus status) {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    Color base = HexColor(card.colour, defaultColor: scheme.primary);
+    HSLColor hsl = HSLColor.fromColor(base);
+    Color top =
+        hsl.withLightness((hsl.lightness * 0.85).clamp(0.22, 0.5)).toColor();
+    Color bottom =
+        hsl.withLightness((hsl.lightness * 0.5).clamp(0.12, 0.32)).toColor();
+    Color onCard = Colors.white;
+    Color onCardSoft = Colors.white.withOpacity(0.75);
+
     Color dueColor = status.isOverdue
         ? getColor(context, "unPaidOverdue")
         : getColor(context, "unPaidUpcoming");
+    bool hasBill = status.billedDue > 0;
+    String countdown = !hasBill
+        ? "Nothing to pay"
+        : status.isOverdue
+            ? "Overdue"
+            : status.daysUntilDue == 0
+                ? "Due today"
+                : status.daysUntilDue == 1
+                    ? "Due tomorrow"
+                    : "Due in " + status.daysUntilDue.toString() + " days";
 
-    String headline;
-    String detail;
-    if (status.billedDue > 0) {
-      headline = _money(context, card, status.billedDue);
-      detail = status.isOverdue
-          ? "Bill overdue since " + _date(status.lastBillDueDate)
-          : "Bill due " +
-              _date(status.lastBillDueDate) +
-              (status.daysUntilDue == 0
-                  ? " (today)"
-                  : status.daysUntilDue == 1
-                      ? " (tomorrow)"
-                      : " (in " + status.daysUntilDue.toString() + " days)");
-    } else {
-      headline = "No bill due";
-      detail = "Next bill on " +
-          _date(status.nextBillDate) +
-          ", due " +
-          _date(status.nextBillDueDate);
-    }
-
-    Widget content = Padding(
-      padding:
-          const EdgeInsetsDirectional.symmetric(horizontal: 18, vertical: 15),
+    // The card itself, like a bank app
+    Widget plastic = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [top, bottom],
+        ),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                _icon(Icons.credit_card_outlined, Icons.credit_card_rounded),
-                size: 20,
-                color: Theme.of(context).colorScheme.secondary,
-              ),
-              SizedBox(width: 8),
               Expanded(
                 child: TextFont(
                   text: showName ? card.name : "Credit card",
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   maxLines: 1,
+                  textColor: onCard,
                 ),
+              ),
+              Icon(
+                _icon(Icons.credit_card_outlined, Icons.credit_card_rounded),
+                color: onCardSoft,
               ),
               if (openAccountOnTap)
                 Icon(
                   _icon(Icons.chevron_right_outlined,
                       Icons.chevron_right_rounded),
-                  color: getColor(context, "textLight"),
+                  color: onCardSoft,
                 ),
             ],
           ),
-          SizedBox(height: 10),
-          TextFont(
-            text: headline,
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            textColor: status.billedDue > 0 ? dueColor : null,
-          ),
-          SizedBox(height: 2),
-          TextFont(
-            text: detail,
-            fontSize: 14,
-            maxLines: 2,
-            textColor:
-                status.isOverdue ? dueColor : getColor(context, "textLight"),
-          ),
           SizedBox(height: 14),
-          Row(
-            children: [
-              _stat(
-                  context, "Unbilled", _money(context, card, status.unbilled)),
-              SizedBox(width: 10),
-              _stat(
-                context,
-                "Total owed",
-                _money(context, card, status.totalOwed),
-              ),
-              SizedBox(width: 10),
-              _stat(
-                context,
-                "Available",
-                _money(context, card, status.availableLimit),
-                color: status.availableLimit < 0
-                    ? getColor(context, "expenseAmount")
-                    : null,
-              ),
-            ],
+          TextFont(
+            text: "Available",
+            fontSize: 12.5,
+            textColor: onCardSoft,
+          ),
+          TextFont(
+            text: _money(context, card, status.availableLimit),
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            textColor: status.availableLimit < 0 ? Color(0xFFFFB4AB) : onCard,
+            maxLines: 1,
+            autoSizeText: true,
+            minFontSize: 16,
           ),
           SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
               value: status.usedFraction,
-              minHeight: 7,
-              backgroundColor: getColor(context, "lightDarkAccentHeavy"),
-              color: status.usedFraction >= 0.9
-                  ? getColor(context, "expenseAmount")
-                  : Theme.of(context).colorScheme.primary,
+              minHeight: 6,
+              backgroundColor: Colors.white.withOpacity(0.22),
+              color:
+                  status.usedFraction >= 0.9 ? Color(0xFFFFB4AB) : Colors.white,
             ),
           ),
-          SizedBox(height: 5),
-          TextFont(
-            text: "Limit " +
-                _money(context, card, status.creditLimit) +
-                (status.creditBalance > 0
-                    ? "  ·  " +
-                        _money(context, card, status.creditBalance) +
-                        " paid in extra"
-                    : ""),
-            fontSize: 12,
-            textColor: getColor(context, "textLight"),
+          SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextFont(
+                  text: "Used " + _money(context, card, status.totalOwed),
+                  fontSize: 12,
+                  textColor: onCardSoft,
+                ),
+              ),
+              TextFont(
+                text: "Limit " + _money(context, card, status.creditLimit),
+                fontSize: 12,
+                textColor: onCardSoft,
+              ),
+            ],
           ),
-          SizedBox(height: 14),
+        ],
+      ),
+    );
+
+    Widget billTile({
+      required String label,
+      required String amount,
+      required String line1,
+      String? pill,
+      Color? pillColor,
+      Color? amountColor,
+    }) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+          decoration: BoxDecoration(
+            color: getColor(context, "lightDarkAccentHeavyLight"),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFont(
+                text: label,
+                fontSize: 12.5,
+                textColor: softTextColor(context),
+              ),
+              SizedBox(height: 2),
+              // FittedBox rather than auto-size text, so the two tiles can
+              // be measured to the same height
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: TextFont(
+                  text: amount,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  textColor: amountColor,
+                  maxLines: 1,
+                ),
+              ),
+              SizedBox(height: 4),
+              TextFont(
+                text: line1,
+                fontSize: 12,
+                maxLines: 2,
+                textColor: softTextColor(context),
+              ),
+              if (pill != null) ...[
+                SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (pillColor ?? scheme.primary).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(100),
+                  ),
+                  child: TextFont(
+                    text: pill,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    textColor: pillColor ?? scheme.primary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget content = Padding(
+      padding: const EdgeInsetsDirectional.all(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          plastic,
+          SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                billTile(
+                  label: "Current bill",
+                  amount: hasBill
+                      ? _money(context, card, status.billedDue)
+                      : "Paid",
+                  amountColor: hasBill ? dueColor : null,
+                  line1: hasBill
+                      ? "Billed " +
+                          _date(status.lastBillDate) +
+                          ", due " +
+                          _date(status.lastBillDueDate)
+                      : "Billed " + _date(status.lastBillDate),
+                  pill: countdown,
+                  pillColor: !hasBill
+                      ? getColor(context, "incomeAmount")
+                      : status.isOverdue || status.daysUntilDue <= 3
+                          ? getColor(context, "unPaidOverdue")
+                          : dueColor,
+                ),
+                SizedBox(width: 8),
+                billTile(
+                  label: "Next bill so far",
+                  amount: _money(context, card, status.unbilled),
+                  line1: "Bills " +
+                      _date(status.nextBillDate) +
+                      ", due " +
+                      _date(status.nextBillDueDate),
+                ),
+              ],
+            ),
+          ),
+          if (status.creditBalance > 0)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(6, 8, 6, 0),
+              child: TextFont(
+                text: _money(context, card, status.creditBalance) +
+                    " paid in extra; it will go towards the next bill",
+                fontSize: 12,
+                maxLines: 2,
+                textColor: softTextColor(context),
+              ),
+            ),
+          SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: Button(
-                  label: "Pay bill",
+                  label: hasBill
+                      ? "Pay bill · " + _money(context, card, status.billedDue)
+                      : "Pay bill",
                   icon: _icon(Icons.payments_outlined, Icons.payments_rounded),
                   expandedLayout: true,
                   onTap: () => openPayCardBillPopup(context, card),
@@ -252,7 +366,7 @@ class _CreditCardSummaryState extends State<CreditCardSummary> {
 
     return Tappable(
       color: getColor(context, "lightDarkAccent"),
-      borderRadius: 18,
+      borderRadius: 24,
       onTap: openAccountOnTap
           ? () => pushRoute(context, WalletDetailsPage(wallet: card))
           : null,

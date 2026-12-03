@@ -133,7 +133,17 @@ class SubscriptionsPageState extends State<SubscriptionsPage> {
                             end: 30,
                             start: 30,
                           ),
-                          message: "no-subscription-transactions".tr()));
+                          message: "no-subscription-transactions".tr(),
+                          actionLabel: "Add a subscription",
+                          onAction: () => pushRoute(
+                                context,
+                                AddTransactionPage(
+                                  selectedType:
+                                      TransactionSpecialType.subscription,
+                                  routesToPopAfterDelete:
+                                      RoutesToPopAfterDelete.None,
+                                ),
+                              )));
                 }
                 return SliverList(
                   delegate: SliverChildBuilderDelegate(

@@ -432,6 +432,18 @@ class SelectedTransactionsAppBarMenu extends StatelessWidget {
                           duplicateForNow: false,
                         ),
                       ),
+                    if (enableDuplicate)
+                      DropdownItemMenu(
+                        id: "add-again-today",
+                        label: "Add again today",
+                        icon: appStateSettings["outlinedIcons"]
+                            ? Icons.replay_outlined
+                            : Icons.replay_rounded,
+                        action: () async => duplicateTransactions(
+                          context,
+                          duplicateForNow: true,
+                        ),
+                      ),
                     DropdownItemMenu(
                       id: "edit",
                       label: "edit".tr(),

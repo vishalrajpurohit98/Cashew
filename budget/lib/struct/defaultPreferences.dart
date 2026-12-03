@@ -61,7 +61,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "showObjectiveLoansFullScreen": true,
     "showCreditDebt": false,
     "showCreditDebtFullScreen": true,
-    "showSpendingGraph": true,
+    "showSpendingGraph": false,
     "showSpendingGraphFullScreen": true,
     "showPieChart": false,
     "showPieChartFullScreen": false,
@@ -73,6 +73,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "showUsernameWelcomeBannerFullScreen": true,
     "enableGreetingMessage": true,
     "homePageOrder": [
+      "summary",
       "wallets",
       "walletsList",
       "budgets",
@@ -88,6 +89,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
       "transactionsList",
     ],
     "homePageOrderFullScreen": [
+      "summary",
       "wallets",
       "walletsList",
       "budgets",
@@ -226,6 +228,14 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "numberPadFormat": NumberPadFormat.format123.index,
     "numberPadHapticFeedback": false,
     "savingHapticFeedback": false,
+    // One-time switch-on of account labels and haptics (see settings.dart)
+    "uiRefresh2026Applied": false,
+    // Monthly spending limit for the home summary card (null = not set)
+    "monthlySpendingLimit": null,
+    "showHomeSummary": true,
+    // The + button opens the quick add sheet (false: the full add page)
+    "quickAddFromPlus": true,
+    "showHomeSummaryFullScreen": true,
     "closeNavigationHapticFeedback": false,
     "tabNavigationHapticFeedback": false,
     "percentagePrecision": 0, //number of decimals to round percentages to

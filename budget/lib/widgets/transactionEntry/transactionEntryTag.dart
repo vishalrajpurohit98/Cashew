@@ -52,7 +52,9 @@ class TransactionEntryTag extends StatelessWidget {
           double maxWidth = constraints.maxWidth;
           List<bool> tagsToShow = [
             appStateSettings["showAccountLabelTagInTransactionEntry"] ==
-                true, //0
+                    true &&
+                // Only worth showing when there is more than one account
+                Provider.of<AllWallets>(context).list.length > 1, //0
             transaction.subCategoryFk != null, //1
             transaction.sharedReferenceBudgetPk != null, //2
             transaction.objectiveLoanFk != null, //3

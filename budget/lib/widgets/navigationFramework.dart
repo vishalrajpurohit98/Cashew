@@ -44,6 +44,7 @@ import 'package:budget/widgets/bottomNavBar.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/categoryIcon.dart';
 import 'package:budget/widgets/fab.dart';
+import 'package:budget/widgets/quickAddSheet.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/iconButtonScaled.dart';
 import 'package:budget/widgets/importDB.dart';
@@ -542,6 +543,10 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
                 key: ValueKey(1),
                 fab: AddFAB(
                   tooltip: "add-transaction".tr(),
+                  // Quick add sheet; its "More details" opens the full page
+                  onTap: appStateSettings["quickAddFromPlus"] == false
+                      ? null
+                      : () => openQuickAddSheet(context),
                   openPage: AddTransactionPage(
                     routesToPopAfterDelete: RoutesToPopAfterDelete.None,
                   ),

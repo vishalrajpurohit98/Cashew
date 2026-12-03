@@ -199,6 +199,17 @@ class _EditHomePageState extends State<EditHomePage> {
               );
             },
           ),
+          "summary": EditHomePageItem(
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.donut_large_outlined
+                : Icons.donut_large_rounded,
+            name: "This month and due soon",
+            isEnabled: isHomeScreenSectionEnabled(context, "showHomeSummary"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showHomeSummary", value);
+            },
+            onTap: null,
+          ),
           "allSpendingSummary": EditHomePageItem(
             icon: appStateSettings["outlinedIcons"]
                 ? Icons.swap_vert_outlined

@@ -19,6 +19,8 @@ import 'package:budget/widgets/util/debouncer.dart';
 import 'package:budget/widgets/util/showDatePicker.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/database/tables.dart';
+import 'package:provider/provider.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 
@@ -98,6 +100,142 @@ class TransactionsSearchPageState extends State<TransactionsSearchPage>
       );
       setState(() {});
     });
+  }
+
+  // One-tap filters under the search bar; tap again to turn one off
+  Widget quickFilterChips(BuildContext context) {
+    AllWallets allWallets = Provider.of<AllWallets>(context);
+    DateTime now = DateTime.now();
+    DateTime today = DateTime(now.year, now.month, now.day);
+    DateTimeRange thisMonth = DateTimeRange(
+      start: DateTime(now.year, now.month, 1),
+      end: DateTime(now.year, now.month + 1, 0),
+    );
+    DateTimeRange lastWeek = DateTimeRange(
+      start: today.subtract(Duration(days: 6)),
+      end: today,
+    );
+    const double bigAmount = 1000;
+    RangeValues overBig = RangeValues(-1000000000000, -bigAmount);
+    bool sameRange(DateTimeRange? a, DateTimeRange b) =>
+        a != null &&
+        a.start.justDay() == b.start.justDay() &&
+        a.end.justDay() == b.end.justDay();
+
+    void changed() {
+      updateSettings(
+        "searchTransactionsSetFiltersString",
+        searchFilters.getFilterString(),
+        updateGlobalState: false,
+      );
+      setState(() {});
+    }
+
+    List<(String, bool, VoidCallback)> chips = [
+      (
+        "This month",
+        sameRange(searchFilters.dateTimeRange, thisMonth),
+        () {
+          searchFilters.dateTimeRange =
+              sameRange(searchFilters.dateTimeRange, thisMonth)
+                  ? null
+                  : thisMonth;
+          changed();
+        }
+      ),
+      (
+        "Last 7 days",
+        sameRange(searchFilters.dateTimeRange, lastWeek),
+        () {
+          searchFilters.dateTimeRange =
+              sameRange(searchFilters.dateTimeRange, lastWeek)
+                  ? null
+                  : lastWeek;
+          changed();
+        }
+      ),
+      for (ExpenseIncome type in [ExpenseIncome.expense, ExpenseIncome.income])
+        (
+          type == ExpenseIncome.expense ? "Expenses" : "Income",
+          searchFilters.expenseIncome.length == 1 &&
+              searchFilters.expenseIncome.first == type,
+          () {
+            bool on = searchFilters.expenseIncome.length == 1 &&
+                searchFilters.expenseIncome.first == type;
+            searchFilters.expenseIncome = on ? [] : [type];
+            changed();
+          }
+        ),
+      (
+        "Over " + convertToMoney(allWallets, bigAmount, decimals: 0),
+        searchFilters.amountRange == overBig,
+        () {
+          searchFilters.amountRange =
+              searchFilters.amountRange == overBig ? null : overBig;
+          changed();
+        }
+      ),
+      if (allWallets.list.length > 1)
+        for (TransactionWallet wallet in allWallets.list)
+          (
+            wallet.name,
+            searchFilters.walletPks.length == 1 &&
+                searchFilters.walletPks.first == wallet.walletPk,
+            () {
+              bool on = searchFilters.walletPks.length == 1 &&
+                  searchFilters.walletPks.first == wallet.walletPk;
+              searchFilters.walletPks = on ? [] : [wallet.walletPk];
+              changed();
+            }
+          ),
+    ];
+    return SizedBox(
+      height: 42,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: 18),
+        children: [
+          for (var (label, selected, onTap) in chips)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8, bottom: 6),
+              child: Tappable(
+                color: selected
+                    ? Theme.of(context).colorScheme.tertiaryContainer
+                    : getColor(context, "lightDarkAccent"),
+                borderRadius: 100,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 14, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (selected)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 5),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onTertiaryContainer,
+                          ),
+                        ),
+                      TextFont(
+                        text: label,
+                        fontSize: 13.5,
+                        textColor: selected
+                            ? Theme.of(context).colorScheme.onTertiaryContainer
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   void setSearchFilters(SearchFilters searchFilters) {
@@ -286,7 +424,14 @@ class TransactionsSearchPageState extends State<TransactionsSearchPage>
             ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(height: 13),
+            child: SizedBox(height: 10),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: getHorizontalPaddingConstrained(context)),
+              child: quickFilterChips(context),
+            ),
           ),
           SliverToBoxAdapter(
             child: Padding(

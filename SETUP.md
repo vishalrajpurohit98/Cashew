@@ -89,6 +89,17 @@ Your key stays on the phone and is not synced. What you type or say, and your ca
 
 ---
 
+### 6. Everyday shortcuts
+
+- **Quick add:** tap **+** for a short form: type the amount, tap one of your most-used categories (or **More**), optionally a title, then **Add expense**. **More details** opens the full page with what you entered. A snackbar offers **Undo** for a few seconds. To have + open the full page instead, turn off **Settings → Quick add with +**.
+- **This month card (top of Home):** shows what you've spent this month. Tap the ring to set a monthly limit; it then shows what's left and about how much a day. Under it: each credit card's bill, and subscriptions or upcoming payments due in the next 3 days, with **Pay**. Turn it off or move it under **Edit Home**.
+- **Sync button:** shows **Synced 2h ago**; it turns orange if you haven't synced for a day.
+- **Search:** under the search bar, tap **This month**, **Last 7 days**, **Expenses**, **Income**, **Over 1,000** or an account. Tap again to turn one off.
+- **Undo:** deleting transactions, or saving an edit, shows a snackbar with **Undo**.
+- **Add again today:** long-press a transaction, then in the menu choose **Add again today**.
+- **Credit card page:** the card shows what's available, then the current bill (with a due countdown) and the next bill so far, side by side.
+- Transactions show which account they're from when you have more than one, and the phone gives a short buzz on save and delete (turn off under **Settings → Vibrate on save and delete**).
+
 ## B. Build it on GitHub (optional)
 
 GitHub builds a new APK every time the code changes. Nothing about Firebase goes on GitHub.

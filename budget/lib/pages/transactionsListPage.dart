@@ -18,6 +18,8 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/transactionEntries.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/widgets/noResults.dart';
+import 'package:budget/widgets/quickAddSheet.dart';
 import 'package:provider/provider.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'package:budget/widgets/util/sliverPinnedOverlapInjector.dart';
@@ -267,6 +269,14 @@ class TransactionsListPageState extends State<TransactionsListPage>
                                         includeYear: startDate.year !=
                                             DateTime.now().year) +
                                     ".",
+                                noResultsExtraWidget: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      top: 16, bottom: 20),
+                                  child: EmptyStateAction(
+                                    label: "Add a transaction",
+                                    onTap: () => openQuickAddSheet(context),
+                                  ),
+                                ),
                                 showTotalCashFlow: true,
                                 enableSpendingSummary: true,
                                 showSpendingSummary: appStateSettings[

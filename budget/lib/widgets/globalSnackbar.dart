@@ -19,8 +19,11 @@ class SnackbarMessage {
   IconData? icon;
   Duration timeout;
   VoidCallback? onTap;
+  // Shown as a button at the end, e.g. "Undo"; tapping the snackbar runs onTap
+  String? actionLabel;
 
   SnackbarMessage({
+    this.actionLabel,
     this.title = "",
     this.description,
     this.icon,
@@ -244,6 +247,29 @@ class GlobalSnackbarState extends State<GlobalSnackbar>
                                   ],
                                 ),
                               ),
+                              if (currentMessage?.actionLabel != null)
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                      start: 14),
+                                  child: Container(
+                                    padding:
+                                        const EdgeInsetsDirectional.symmetric(
+                                            horizontal: 14, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      borderRadius: BorderRadius.circular(100),
+                                    ),
+                                    child: TextFont(
+                                      text: currentMessage!.actionLabel!,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      textColor: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ],

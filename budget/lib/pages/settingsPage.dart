@@ -738,6 +738,31 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         PercentagePrecisionSetting(),
         Time24HourFormatSetting(),
         FirstDayOfWeekSetting(updateHomePage: true),
+        SettingsContainerSwitch(
+          title: "Quick add with +",
+          description:
+              "Tap + for a short form; More details opens the full page",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.bolt_outlined
+              : Icons.bolt_rounded,
+          initialValue: appStateSettings["quickAddFromPlus"] != false,
+          onSwitched: (value) async {
+            await updateSettings("quickAddFromPlus", value,
+                updateGlobalState: true);
+          },
+        ),
+        SettingsContainerSwitch(
+          title: "Vibrate on save and delete",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.vibration_outlined
+              : Symbols.vibration_rounded,
+          initialValue: appStateSettings["savingHapticFeedback"] == true,
+          onSwitched: (value) async {
+            if (value == true) HapticFeedback.lightImpact();
+            await updateSettings("savingHapticFeedback", value,
+                updateGlobalState: false);
+          },
+        ),
         NumberPadFormatSetting(),
       ],
     );

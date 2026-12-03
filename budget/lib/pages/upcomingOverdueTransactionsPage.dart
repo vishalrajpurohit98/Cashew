@@ -257,7 +257,17 @@ class UpcomingOverdueTransactionsState
                 if (snapshot.data!.length <= 0) {
                   return SliverToBoxAdapter(
                     child: Center(
-                      child: NoResults(message: "no-transactions-found".tr()),
+                      child: NoResults(
+                        message: "no-transactions-found".tr(),
+                        actionLabel: "Add an upcoming payment",
+                        onAction: () => pushRoute(
+                          context,
+                          AddTransactionPage(
+                            selectedType: TransactionSpecialType.upcoming,
+                            routesToPopAfterDelete: RoutesToPopAfterDelete.None,
+                          ),
+                        ),
+                      ),
                     ),
                   );
                 }

@@ -150,6 +150,14 @@ Future<bool> initializeSettings() async {
   fixHomePageOrder(defaultPreferences, "homePageOrder");
   fixHomePageOrder(defaultPreferences, "homePageOrderFullScreen");
 
+  // Once: switch on account labels on transactions (shown only with 2+
+  // accounts) and the small vibration on save/delete
+  if (appStateSettings["uiRefresh2026Applied"] != true) {
+    appStateSettings["uiRefresh2026Applied"] = true;
+    appStateSettings["showAccountLabelTagInTransactionEntry"] = true;
+    appStateSettings["savingHapticFeedback"] = true;
+  }
+
   // save settings
   await sharedPreferences.setString(
       "userSettings", json.encode(appStateSettings));
