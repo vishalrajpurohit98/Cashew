@@ -224,7 +224,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
     };
     bool showWelcomeBanner =
         isHomeScreenSectionEnabled(context, "showUsernameWelcomeBanner");
-    bool useSmallBanner = showWelcomeBanner == false;
+    // Compact headers: the title shares the top row with sync and the menu
+    bool useSmallBanner = showWelcomeBanner == false ||
+        appStateSettings["compactHeader"] != false;
 
     List<String> homePageSectionsFullScreenCenter = [];
     List<String> homePageSectionsFullScreenLeft = [];
@@ -263,7 +265,11 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   controller: _scrollController,
                   children: [
                     PreviewDemoWarning(),
-                    if (useSmallBanner) SizedBox(height: 13),
+                    if (useSmallBanner)
+                      SizedBox(
+                          height: appStateSettings["compactHeader"] != false
+                              ? 4
+                              : 13),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -300,7 +306,7 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         height: 1,
                         color: Theme.of(context).colorScheme.background),
 
-                    showWelcomeBanner
+                    showWelcomeBanner && !useSmallBanner
                         ? ConstrainedBox(
                             constraints: BoxConstraints(
                                 minHeight: getExpandedHeaderHeight(

@@ -10,20 +10,70 @@ import 'package:speech_to_text/speech_to_text.dart';
 // Voice for the AI assistant: speech to text with the phone's (or browser's)
 // own speech recognition, and spoken replies with its text to speech.
 //
-// Listening always ends: when the user stops talking, when Stop is pressed,
-// on any error, if the microphone never starts, and after a hard time limit.
+// Phones stop recognising after a second or two of silence, which cuts people
+// off mid-sentence. So one listening session is made of "rounds": whenever the
+// recogniser stops by itself, a new round starts and the words are joined up.
+// The session ends only when:
+//   - Stop is pressed,
+//   - there has been [pauseFor] of silence after the person spoke,
+//   - nothing at all was said for [_waitForSpeech],
+//   - [listenFor] has passed in total,
+//   - or an error that a restart can't fix.
+
+const Duration _waitForSpeech = Duration(seconds: 10);
+const int _maxRounds = 40;
 
 class _ListenSession {
+  _ListenSession({required this.listenFor, required this.pauseFor});
+  final Duration listenFor;
+  final Duration pauseFor;
   final Completer<String?> done = Completer();
-  String heard = "";
+  final DateTime startedAt = DateTime.now();
+  DateTime? lastWordsAt;
+  // Words from each round, in order (late results update their own round)
+  final List<String> rounds = [];
+  int round = -1;
+  bool roundActive = false;
   bool started = false;
+  bool restarting = false;
+  // Stop was pressed: don't start another round
+  bool stopping = false;
+  Timer? clock;
+
+  bool get isDone => done.isCompleted;
+
+  String get heard =>
+      rounds.where((r) => r.trim() != "").map((r) => r.trim()).join(" ");
+
+  int newRound() {
+    rounds.add("");
+    round = rounds.length - 1;
+    return round;
+  }
+
+  void setWords(int forRound, String words) {
+    if (forRound < 0 || forRound >= rounds.length) return;
+    if (words.trim() != "" && words.trim() != rounds[forRound].trim())
+      lastWordsAt = DateTime.now();
+    rounds[forRound] = words;
+  }
+
+  /// Should the session end now because of silence or the time limit?
+  bool get timeIsUp {
+    DateTime now = DateTime.now();
+    if (now.difference(startedAt) >= listenFor) return true;
+    if (heard == "") return now.difference(startedAt) >= _waitForSpeech;
+    return lastWordsAt != null && now.difference(lastWordsAt!) >= pauseFor;
+  }
 
   void finish() {
+    clock?.cancel();
     if (!done.isCompleted)
       done.complete(heard.trim() == "" ? null : heard.trim());
   }
 
   void fail(Object error) {
+    clock?.cancel();
     if (!done.isCompleted) done.completeError(error);
   }
 }
@@ -53,39 +103,61 @@ class AiVoice {
 
   static void _handleStatus(String status) {
     _ListenSession? session = _session;
-    if (session == null) return;
+    if (session == null || session.isDone) return;
     if (status == SpeechToText.listeningStatus) {
       session.started = true;
+      session.roundActive = true;
       return;
     }
-    // An "ended" status before this attempt started belongs to the previous one
-    if (!session.started) return;
+    // An "ended" status before this round started belongs to an earlier one
+    if (!session.roundActive) return;
     if (status == SpeechToText.doneStatus ||
         status == SpeechToText.notListeningStatus ||
         status == "doneNoResult") {
-      // The final words can arrive just after the status changes
-      Future.delayed(Duration(milliseconds: 400), session.finish);
+      session.roundActive = false;
+      _roundEnded(session);
     }
   }
 
   static void _handleError(String error) {
     _ListenSession? session = _session;
-    if (session == null) return;
+    if (session == null || session.isDone) return;
     AiException? problem = _problemFor(error);
     if (problem == null) {
-      session.finish();
+      // Silence or a busy recogniser: just carry on with a new round
+      session.roundActive = false;
+      _roundEnded(session, delay: Duration(milliseconds: 400));
     } else {
       session.fail(problem);
     }
   }
 
-  /// What to tell the user about a speech error; null means just stop
+  /// The recogniser stopped by itself: start another round unless it's time
+  /// to finish
+  static void _roundEnded(_ListenSession session,
+      {Duration delay = const Duration(milliseconds: 200)}) {
+    if (session.isDone || session.restarting || session.stopping) return;
+    session.restarting = true;
+    Future.delayed(delay, () {
+      session.restarting = false;
+      if (session.isDone || _session != session || session.stopping) return;
+      if (session.timeIsUp || session.rounds.length >= _maxRounds) {
+        session.finish();
+        return;
+      }
+      _startRound(session);
+    });
+  }
+
+  /// What to tell the user about a speech error; null means it's harmless
   static AiException? _problemFor(String error) {
     String lower = error.toLowerCase();
     if (lower.contains("no_match") ||
         lower.contains("no-speech") ||
         lower.contains("speech_timeout") ||
-        lower.contains("aborted")) {
+        lower.contains("aborted") ||
+        lower.contains("busy") ||
+        lower.contains("error_client")) {
       return null;
     } else if (lower.contains("permission") || lower.contains("not-allowed")) {
       return (AiException(
@@ -117,146 +189,149 @@ class AiVoice {
 
   static bool get isListening => _session != null;
 
-  /// Listens until the user stops talking. Returns what was said, or null if
+  static void Function(String words)? _onPartial;
+
+  static void _startRound(_ListenSession session) {
+    int round = session.newRound();
+    session.roundActive = false;
+    if (kIsWeb) {
+      try {
+        BrowserSpeech.start(
+          lang: _localeId,
+          // Keep listening through pauses; we decide when to stop
+          continuous: true,
+          onStarted: () {
+            session.started = true;
+            session.roundActive = true;
+          },
+          onWords: (words) {
+            if (session.isDone) return;
+            session.started = true;
+            session.setWords(round, words);
+            _onPartial?.call(session.heard);
+          },
+          onEnd: () {
+            session.roundActive = false;
+            _roundEnded(session);
+          },
+          onError: (code) {
+            AiException? problem = _problemFor(code);
+            if (problem != null) session.fail(problem);
+            // harmless errors are followed by onEnd, which starts a new round
+          },
+        );
+      } catch (e) {
+        BrowserSpeech.abort();
+        if (session.started) {
+          _roundEnded(session, delay: Duration(milliseconds: 500));
+        } else {
+          session.fail(AiException(
+              "The microphone didn't start. Reload the page and try again."));
+        }
+      }
+      return;
+    }
+
+    Duration left =
+        session.listenFor - DateTime.now().difference(session.startedAt);
+    if (left < Duration(seconds: 1)) left = Duration(seconds: 1);
+    _speech
+        .listen(
+          onResult: (SpeechRecognitionResult result) {
+            if (_session != session || session.isDone) return;
+            session.started = true;
+            session.setWords(round, result.recognizedWords);
+            _onPartial?.call(session.heard);
+          },
+          listenFor: left,
+          // Our own clock decides when a pause is long enough
+          pauseFor: Duration(seconds: 30),
+          localeId: _localeId,
+          listenOptions: SpeechListenOptions(
+            partialResults: true,
+            cancelOnError: false,
+            listenMode: ListenMode.dictation,
+          ),
+        )
+        .timeout(Duration(seconds: 5))
+        .catchError((e) {
+      if (session.isDone) return;
+      if (!session.started) {
+        session.fail(AiException(
+            "The microphone didn't start. Close other apps using it and try again."));
+      } else {
+        _roundEnded(session, delay: Duration(milliseconds: 500));
+      }
+    });
+  }
+
+  /// Listens until the person has finished: [pauseFor] of silence after they
+  /// spoke, Stop, or [listenFor] in total. Returns what was said, or null if
   /// nothing was heard. [onPartial] gets the words as they are recognised.
   static Future<String?> listenOnce({
-    Duration listenFor = const Duration(seconds: 20),
-    Duration pauseFor = const Duration(seconds: 3),
+    Duration listenFor = const Duration(seconds: 60),
+    Duration pauseFor = const Duration(seconds: 4),
     void Function(String words)? onPartial,
   }) async {
-    if (kIsWeb)
-      return _listenInBrowser(listenFor: listenFor, onPartial: onPartial);
-    if (!await _initSpeech())
-      throw AiException(kIsWeb
-          ? "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone."
-          : "Voice input isn't available. Allow microphone access for Cashew and make sure the Google app (speech services) is installed and enabled.");
+    if (kIsWeb) {
+      if (!BrowserSpeech.supported)
+        throw AiException(
+            "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone.");
+    } else if (!await _initSpeech()) {
+      throw AiException(
+          "Voice input isn't available. Allow microphone access for Cashew and make sure the Google app (speech services) is installed and enabled.");
+    }
 
     // Never wait on the speech engine: if it hangs, listening still starts
     unawaited(stopSpeaking());
-    await _cancelEngine();
+    _session?.finish();
+    if (kIsWeb) {
+      BrowserSpeech.abort();
+    } else {
+      await _cancelEngine();
+    }
 
-    _ListenSession session = _ListenSession();
+    _ListenSession session =
+        _ListenSession(listenFor: listenFor, pauseFor: pauseFor);
     _session = session;
+    _onPartial = onPartial;
     Timer? watchdog;
     try {
-      // listen() returns nothing useful in this plugin version; a timeout
-      // means the recogniser never answered
-      bool started = true;
-      try {
-        await _speech
-            .listen(
-              onResult: (SpeechRecognitionResult result) {
-                if (_session != session) return;
-                session.started = true;
-                session.heard = result.recognizedWords;
-                onPartial?.call(session.heard);
-                if (result.finalResult) session.finish();
-              },
-              listenFor: listenFor,
-              pauseFor: pauseFor,
-              localeId: _localeId,
-              listenOptions: SpeechListenOptions(
-                partialResults: true,
-                cancelOnError: true,
-                listenMode: ListenMode.dictation,
-              ),
-            )
-            .timeout(Duration(seconds: 5));
-      } on TimeoutException {
-        started = false;
-      } catch (e) {
-        throw AiException("The microphone didn't start: " + e.toString());
-      }
-      if (started == false && !session.done.isCompleted) {
-        throw AiException(
-            "The microphone didn't start. Close other apps using it and try again.");
-      }
+      _startRound(session);
+
+      // Ends the session on silence or the time limit
+      session.clock = Timer.periodic(Duration(milliseconds: 250), (_) {
+        if (session.timeIsUp) {
+          session.stopping = true;
+          session.finish();
+        }
+      });
 
       // If the microphone never reports that it is listening, give up
       watchdog = Timer(Duration(seconds: 7), () {
         if (!session.started && session.heard == "") {
-          _cancelEngine();
-          session.fail(AiException(
-              "The microphone didn't start listening. Check that Cashew may use the microphone, then try again."));
+          session.fail(AiException(kIsWeb
+              ? "The microphone didn't start listening. Allow the microphone for this site, then try again."
+              : "The microphone didn't start listening. Check that Cashew may use the microphone, then try again."));
         }
       });
 
       return await session.done.future.timeout(
         listenFor + Duration(seconds: 3),
-        onTimeout: () {
-          _stopEngine();
-          return session.heard.trim() == "" ? null : session.heard.trim();
-        },
+        onTimeout: () =>
+            session.heard.trim() == "" ? null : session.heard.trim(),
       );
     } finally {
       watchdog?.cancel();
-      if (_session == session) _session = null;
-      _stopEngine();
-    }
-  }
-
-  static Future<String?> _listenInBrowser({
-    required Duration listenFor,
-    void Function(String words)? onPartial,
-  }) async {
-    if (!BrowserSpeech.supported)
-      throw AiException(
-          "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone.");
-    unawaited(stopSpeaking());
-    _ListenSession? previous = _session;
-    previous?.finish();
-
-    _ListenSession session = _ListenSession();
-    _session = session;
-    Timer? watchdog;
-    try {
-      try {
-        BrowserSpeech.start(
-          lang: _localeId,
-          onStarted: () => session.started = true,
-          onWords: (words) {
-            session.started = true;
-            session.heard = words;
-            onPartial?.call(words);
-          },
-          // The browser stops by itself after a short pause in speech
-          onEnd: () =>
-              Future.delayed(Duration(milliseconds: 150), session.finish),
-          onError: (code) {
-            AiException? problem = _problemFor(code);
-            if (problem == null) {
-              session.finish();
-            } else {
-              session.fail(problem);
-            }
-          },
-        );
-      } catch (e) {
-        BrowserSpeech.abort();
-        throw AiException(
-            "The microphone didn't start. Reload the page and try again.");
-      }
-
-      watchdog = Timer(Duration(seconds: 7), () {
-        if (!session.started && session.heard == "") {
-          BrowserSpeech.abort();
-          session.fail(AiException(
-              "The microphone didn't start listening. Allow the microphone for this site, then try again."));
-        }
-      });
-
-      return await session.done.future.timeout(
-        listenFor + Duration(seconds: 2),
-        onTimeout: () {
-          BrowserSpeech.stop();
-          return session.heard.trim() == "" ? null : session.heard.trim();
-        },
-      );
-    } finally {
-      watchdog?.cancel();
+      session.clock?.cancel();
       if (_session == session) {
         _session = null;
+        _onPartial = null;
+      }
+      if (kIsWeb) {
         BrowserSpeech.abort();
+      } else {
+        _stopEngine();
       }
     }
   }
@@ -264,11 +339,14 @@ class AiVoice {
   /// Stops listening now and keeps whatever was heard so far
   static Future<void> stopListening() async {
     _ListenSession? session = _session;
+    session?.stopping = true;
+    // Give the last words a moment to arrive
     if (kIsWeb) {
       BrowserSpeech.stop();
     } else {
       await _stopEngine();
     }
+    await Future.delayed(Duration(milliseconds: 300));
     session?.finish();
   }
 

@@ -3,6 +3,7 @@ class BrowserSpeech {
   static bool get supported => false;
   static void start({
     String? lang,
+    bool continuous = false,
     required void Function() onStarted,
     required void Function(String words) onWords,
     required void Function() onEnd,

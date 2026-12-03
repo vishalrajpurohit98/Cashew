@@ -958,24 +958,26 @@ class HeaderHeightSetting extends StatelessWidget {
         icon: appStateSettings["outlinedIcons"]
             ? Icons.subtitles_outlined
             : Icons.subtitles_rounded,
-        initial: appStateSettings["forceSmallHeader"].toString(),
-        items: ["true", "false"],
+        initial: appStateSettings["compactHeader"] != false
+            ? "compact"
+            : appStateSettings["forceSmallHeader"].toString(),
+        items: ["compact", "true", "false"],
         onChanged: (value) async {
-          bool boolValue = false;
-          if (value == "true") {
-            boolValue = true;
-          } else if (value == "false") {
-            boolValue = false;
-          }
+          await updateSettings(
+            "compactHeader",
+            value == "compact",
+            updateGlobalState: false,
+          );
           await updateSettings(
             "forceSmallHeader",
-            boolValue,
+            value == "true",
             updateGlobalState: false,
             setStateAllPageFrameworks: true,
             pagesNeedingRefresh: [0],
           );
         },
         getLabel: (item) {
+          if (item == "compact") return "Compact";
           if (item == "true") return "short".tr();
           if (item == "false") return "tall".tr();
         },

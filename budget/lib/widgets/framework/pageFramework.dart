@@ -1295,7 +1295,8 @@ bool getCenteredTitleSmall(
     {required BuildContext context, required bool backButtonEnabled}) {
   if (backButtonEnabled &&
       (MediaQuery.sizeOf(context).height <= MIN_HEIGHT_FOR_HEADER ||
-          appStateSettings["forceSmallHeader"] == true)) {
+          appStateSettings["forceSmallHeader"] == true ||
+          appStateSettings["compactHeader"] != false)) {
     return true;
   } else if (backButtonEnabled && getPlatform() == PlatformOS.isIOS) {
     return true;
@@ -1307,6 +1308,9 @@ double getExpandedHeaderHeight(
     BuildContext context, double? expandedHeightPassed,
     {bool? isHomePageSpace}) {
   if (expandedHeightPassed != null) return expandedHeightPassed;
+  // Compact: no tall empty header, the title sits in the top bar
+  if (appStateSettings["compactHeader"] != false)
+    return isHomePageSpace == true ? 0 : 56;
   double height = MediaQuery.sizeOf(context).height;
 
   double minHeaderHeight = getPlatform() == PlatformOS.isIOS

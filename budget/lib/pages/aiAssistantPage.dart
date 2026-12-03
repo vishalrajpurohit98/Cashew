@@ -227,7 +227,10 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     try {
       return await AiVoice.listenOnce(
         listenFor: listenFor,
-        pauseFor: Duration(seconds: 2),
+        // A short answer (yes/no) needs less waiting than a sentence
+        pauseFor: listenFor <= Duration(seconds: 10)
+            ? Duration(milliseconds: 2500)
+            : Duration(seconds: 4),
         onPartial: (words) {
           if (mounted) setState(() => _heard = words);
         },
@@ -319,7 +322,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     setState(() => _voiceHint = null);
     String? heard;
     try {
-      heard = await _hear(listenFor: Duration(seconds: 20));
+      heard = await _hear(listenFor: Duration(seconds: 60));
     } catch (e) {
       if (mounted) setState(() => _voiceHint = e.toString());
       return;

@@ -1,3 +1,4 @@
+import 'package:budget/struct/settings.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/tappable.dart';
@@ -121,7 +122,14 @@ class HomePageWelcomeBannerSmall extends StatelessWidget {
           text:
               showGreeting && showUsername ? getWelcomeMessage() : "home".tr(),
           fontWeight: FontWeight.bold,
-          fontSize: getIsFullScreen(context) ? 26 : 30,
+          fontSize: appStateSettings["compactHeader"] != false
+              ? 24
+              : getIsFullScreen(context)
+                  ? 26
+                  : 30,
+          maxLines: 1,
+          autoSizeText: true,
+          minFontSize: 16,
           textColor: Theme.of(context).colorScheme.onPrimaryContainer,
           //textColor: Theme.of(context).colorScheme.onSecondaryContainer,
         ),

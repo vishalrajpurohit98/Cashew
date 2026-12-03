@@ -519,7 +519,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // AI assistant, next to the add button on the home page
+              // AI assistant, next to the add button
               AnimateFAB(
                 key: ValueKey(2),
                 fab: Padding(
@@ -537,7 +537,8 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
                         Theme.of(context).colorScheme.onSecondaryContainer,
                   ),
                 ),
-                condition: currentPage == 0,
+                // Wherever the add button is shown
+                condition: [0, 1, 2, 14].contains(currentPage),
               ),
               AnimateFAB(
                 key: ValueKey(1),

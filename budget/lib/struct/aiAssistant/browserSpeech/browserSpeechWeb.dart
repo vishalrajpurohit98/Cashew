@@ -12,6 +12,7 @@ class BrowserSpeech {
 
   static void start({
     String? lang,
+    bool continuous = false,
     required void Function() onStarted,
     required void Function(String words) onWords,
     required void Function() onEnd,
@@ -22,7 +23,7 @@ class BrowserSpeech {
     _current = recogniser;
     bool isCurrent() => identical(_current, recogniser);
 
-    recogniser.continuous = false;
+    recogniser.continuous = continuous;
     recogniser.interimResults = true;
     recogniser.maxAlternatives = 1;
     if (lang != null) recogniser.lang = lang;

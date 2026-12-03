@@ -81,7 +81,7 @@ All your devices need this version before syncing, because card settings are new
 
 **When it isn't sure:** if a payment could fit more than one category (Blinkit: Groceries or Dining?), the card shows those categories as buttons, plus **Other…** for the full list. By voice, it asks which one. You can also tap the category or account on any card to change it before adding.
 
-**Shortcut:** the ✨ button next to + on the home screen opens the assistant (long-press it to start listening straight away). You can also add the **Add by Voice** widget to your home screen (long-press the home screen → Widgets → Cashew), or long-press the app icon and choose **Add by voice**. Either opens the assistant already listening.
+**Shortcut:** the ✨ button next to + (on Home, Transactions and Budgets) opens the assistant (long-press it to start listening straight away). You can also add the **Add by Voice** widget to your home screen (long-press the home screen → Widgets → Cashew), or long-press the app icon and choose **Add by voice**. Either opens the assistant already listening.
 
 Entries go to the account selected on Home unless you name one ("Zomato 300 on HDFC card"). Once a payee has been added under a category, the same payee goes there again next time.
 
@@ -93,6 +93,8 @@ Your key stays on the phone and is not synced. What you type or say, and your ca
 
 - **Quick add:** tap **+** for a short form: type the amount, tap one of your most-used categories (or **More**), optionally a title, then **Add expense**. **More details** opens the full page with what you entered. A snackbar offers **Undo** for a few seconds. To have + open the full page instead, turn off **Settings → Quick add with +**.
 - **This month card (top of Home):** shows what you've spent this month. Tap the ring to set a monthly limit; it then shows what's left and about how much a day. Under it: each credit card's bill, and subscriptions or upcoming payments due in the next 3 days, with **Pay**. Turn it off or move it under **Edit Home**.
+- **Speaking to the assistant:** it keeps listening until you've finished: it stops about 4 seconds after you stop talking, or when you tap **Stop** (up to a minute). On some phones you may hear the start beep again during a long pause; that's the phone restarting its recogniser, and your words are kept.
+- **Page headers:** pages use a compact top bar. For the old tall headers, choose **Settings → More options → Header height → Tall**.
 - **Sync button:** shows **Synced 2h ago**; it turns orange if you haven't synced for a day.
 - **Search:** under the search bar, tap **This month**, **Last 7 days**, **Expenses**, **Income**, **Over 1,000** or an account. Tap again to turn one off.
 - **Undo:** deleting transactions, or saving an edit, shows a snackbar with **Undo**.

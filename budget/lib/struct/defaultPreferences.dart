@@ -175,6 +175,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "lastSynced": null,
     "font": "Avenir",
     "forceSmallHeader": false,
+    // Compact page headers: title in the top bar, no tall empty space
+    "compactHeader": true,
     "animationSpeed": 1.0,
     "logging": false,
     "sharedBudgets": false,
