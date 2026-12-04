@@ -524,6 +524,7 @@ class SettingsPageContent extends StatelessWidget {
                     : Icons.brush_rounded,
               ),
         ThemeSettingsDropdown(),
+        IncreaseTextContrastSetting(),
 
         // EnterName(),
         SettingsHeader(title: "preferences".tr()),
@@ -719,7 +720,6 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         FontPickerSetting(),
         AppAnimationSetting(),
         CountingNumberAnimationSetting(),
-        IncreaseTextContrastSetting(),
         SettingsHeader(title: "transactions".tr()),
         TransactionsSettings(),
         SettingsHeader(title: "accounts".tr()),
@@ -1096,20 +1096,26 @@ class IncreaseTextContrastSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SettingsContainerSwitch(
-      title: "increase-text-contrast".tr(),
-      description: "increase-text-contrast-description".tr(),
-      onSwitched: (value) async {
-        await updateSettings("increaseTextContrast", value,
-            updateGlobalState: true);
-      },
-      initialValue: appStateSettings["increaseTextContrast"],
+    // Standard / Medium / High: text, card backgrounds, dividers and the
+    // red/green amount colours all get stronger
+    return SettingsContainerDropdown(
+      title: "Contrast",
+      description: "Make text, cards and amounts stand out more",
       icon: appStateSettings["outlinedIcons"]
-          ? Icons.exposure_outlined
-          : Icons.exposure_rounded,
-      descriptionColor: appStateSettings["increaseTextContrast"]
-          ? getColor(context, "black").withOpacity(0.84)
-          : Theme.of(context).colorScheme.secondary.withOpacity(0.45),
+          ? Icons.contrast_outlined
+          : Icons.contrast_rounded,
+      initial: contrastLevel(),
+      items: ["standard", "medium", "high"],
+      onChanged: (value) async {
+        await updateSettings("increaseTextContrast", value != "standard",
+            updateGlobalState: false);
+        await updateSettings("contrastLevel", value, updateGlobalState: true);
+      },
+      getLabel: (item) {
+        if (item == "medium") return "Medium";
+        if (item == "high") return "High";
+        return "Standard";
+      },
     );
   }
 }

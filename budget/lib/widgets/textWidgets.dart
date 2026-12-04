@@ -54,9 +54,12 @@ class TextFont extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Color finalTextColor = textColor ?? getColor(context, "black");
-    if (appStateSettings["increaseTextContrast"] == true) {
-      double threshold =
-          Theme.of(context).brightness == Brightness.light ? 0.7 : 0.65;
+    if (appStateSettings["increaseTextContrast"] == true ||
+        contrastLevel() != "standard") {
+      bool high = contrastLevel() == "high";
+      double threshold = Theme.of(context).brightness == Brightness.light
+          ? (high ? 0.82 : 0.7)
+          : (high ? 0.8 : 0.65);
       if (finalTextColor.alpha.toDouble() < (255 * threshold)) {
         finalTextColor = finalTextColor.withOpacity(1 * threshold);
       }

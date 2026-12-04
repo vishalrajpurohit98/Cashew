@@ -219,6 +219,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "allSpendingSetFiltersString": null,
     "transactionsListPageSetFiltersString": null,
     "increaseTextContrast": false,
+    // "standard", "medium" or "high" (null: follow increaseTextContrast)
+    "contrastLevel": null,
     "customNumberFormat": false,
     "numberFormatDelimiter": ",",
     "numberFormatDecimal": ".",

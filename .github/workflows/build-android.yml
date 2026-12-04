@@ -18,9 +18,11 @@ on:
 permissions:
   contents: write
 
+# Builds wait their turn instead of cancelling each other, so every push
+# gets a finished build (a cancelled one shows up like a failure)
 concurrency:
   group: build-android
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -76,7 +78,7 @@ jobs:
         id: apk
         run: |
           version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          name="cashew-$version-build${{ github.run_number }}.apk"
+          name="kharcha-$version-build${{ github.run_number }}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -94,7 +96,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Cashew ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})
+          name: Kharcha ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})
           body: |
             Android app built from commit ${{ github.sha }}.
 

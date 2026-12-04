@@ -1751,7 +1751,9 @@ class _AnalyticsCardState extends State<_AnalyticsCard> {
             for (AnalyticsEntry entry in shownPayments)
               TransactionEntry(
                 key: ValueKey("ai" + entry.id),
+                // Opens this payment itself, ready to view or edit
                 openPage: AddTransactionPage(
+                  transaction: widget.answer.transactionsById[entry.id]!,
                   routesToPopAfterDelete: RoutesToPopAfterDelete.One,
                 ),
                 transaction: widget.answer.transactionsById[entry.id]!,

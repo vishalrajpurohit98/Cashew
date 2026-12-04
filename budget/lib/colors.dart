@@ -9,6 +9,16 @@ import 'package:system_theme/system_theme.dart';
 //import 'package:budget/colors.dart';
 //getColor(context, "lightDarkAccent")
 
+/// "standard", "medium" or "high" (Settings > Contrast). Older installs that
+/// only had "increase text contrast" switched on count as medium.
+String contrastLevel() {
+  dynamic level = appStateSettings["contrastLevel"];
+  if (level == "medium" || level == "high" || level == "standard") return level;
+  return appStateSettings["increaseTextContrast"] == true
+      ? "medium"
+      : "standard";
+}
+
 Color getColor(BuildContext context, String colorName) {
   return Theme.of(context).extension<AppColors>()?.colors[colorName] ??
       Colors.red;
@@ -43,33 +53,71 @@ AppColors getAppColors(
           : appStateSettings["materialYou"]
               ? darkenPastel(accentColor, amount: 0.8)
               : Color(0xFF242424);
+  String level = contrastLevel();
+  if (level != "standard") {
+    // Lift cards a little more off the background
+    double amount = level == "high" ? 0.1 : 0.05;
+    lightDarkAccentHeavyLight = brightness == Brightness.light
+        ? Color.lerp(lightDarkAccentHeavyLight, Colors.white, amount * 4)!
+        : Color.lerp(lightDarkAccentHeavyLight, Colors.white, amount)!;
+  }
   return brightness == Brightness.light
       ? AppColors(
           colors: {
             "white": Colors.white,
             "black": Colors.black,
-            "textLight": appStateSettings["increaseTextContrast"]
-                ? Colors.black.withOpacity(0.7)
-                : appStateSettings["materialYou"]
-                    ? Colors.black.withOpacity(0.4)
-                    : Color(0xFF888888),
+            "textLight": level == "high"
+                ? Colors.black.withOpacity(0.82)
+                : level == "medium"
+                    ? Colors.black.withOpacity(0.7)
+                    : appStateSettings["materialYou"]
+                        ? Colors.black.withOpacity(0.4)
+                        : Color(0xFF888888),
             "lightDarkAccent": appStateSettings["materialYou"]
-                ? lightenPastel(accentColor, amount: 0.6)
-                : Color(0xFFF7F7F7),
+                ? lightenPastel(accentColor,
+                    amount: level == "high"
+                        ? 0.42
+                        : level == "medium"
+                            ? 0.52
+                            : 0.6)
+                : level == "high"
+                    ? Color(0xFFE6E6E6)
+                    : level == "medium"
+                        ? Color(0xFFEFEFEF)
+                        : Color(0xFFF7F7F7),
             "lightDarkAccentHeavyLight": lightDarkAccentHeavyLight,
             "canvasContainer": const Color(0xFFEBEBEB),
-            "lightDarkAccentHeavy": Color(0xFFEBEBEB),
+            "lightDarkAccentHeavy": level == "high"
+                ? Color(0xFFD0D0D0)
+                : level == "medium"
+                    ? Color(0xFFDEDEDE)
+                    : Color(0xFFEBEBEB),
             "shadowColor": const Color(0x655A5A5A),
             "shadowColorLight": const Color(0x2D5A5A5A),
-            "unPaidUpcoming": Color(0xFF58A4C2),
-            "unPaidOverdue": Color(0xFF6577E0),
-            "incomeAmount": Color(0xFF59A849),
-            "expenseAmount": Color(0xFFCA5A5A),
-            "warningOrange": Color(0xFFCA995A),
+            "unPaidUpcoming":
+                level == "high" ? Color(0xFF1E6F8E) : Color(0xFF58A4C2),
+            "unPaidOverdue":
+                level == "high" ? Color(0xFF3F51C4) : Color(0xFF6577E0),
+            "incomeAmount": level == "high"
+                ? Color(0xFF2E7D32)
+                : level == "medium"
+                    ? Color(0xFF428F35)
+                    : Color(0xFF59A849),
+            "expenseAmount": level == "high"
+                ? Color(0xFFB3261E)
+                : level == "medium"
+                    ? Color(0xFFBA4444)
+                    : Color(0xFFCA5A5A),
+            "warningOrange":
+                level == "high" ? Color(0xFF9A6200) : Color(0xFFCA995A),
             "starYellow": Color(0xFFFFD723),
-            "dividerColor": appStateSettings["materialYou"]
-                ? Color(0x0F000000)
-                : Color(0xFFF0F0F0),
+            "dividerColor": level == "high"
+                ? Color(0x33000000)
+                : level == "medium"
+                    ? Color(0x1F000000)
+                    : appStateSettings["materialYou"]
+                        ? Color(0x0F000000)
+                        : Color(0xFFF0F0F0),
             "standardContainerColor": getPlatform() == PlatformOS.isIOS
                 ? themeData.colorScheme.background
                 : appStateSettings["materialYou"]
@@ -84,30 +132,60 @@ AppColors getAppColors(
           colors: {
             "white": Colors.black,
             "black": Colors.white,
-            "textLight": appStateSettings["increaseTextContrast"]
-                ? Colors.white.withOpacity(0.65)
-                : appStateSettings["materialYou"]
-                    ? Colors.white.withOpacity(0.25)
-                    : Color(0xFF494949),
+            "textLight": level == "high"
+                ? Colors.white.withOpacity(0.82)
+                : level == "medium"
+                    ? Colors.white.withOpacity(0.65)
+                    : appStateSettings["materialYou"]
+                        ? Colors.white.withOpacity(0.25)
+                        : Color(0xFF494949),
             "lightDarkAccent": appStateSettings["materialYou"]
-                ? darkenPastel(accentColor, amount: 0.83)
-                : Color(0xFF161616),
+                ? darkenPastel(accentColor,
+                    amount: level == "high"
+                        ? 0.7
+                        : level == "medium"
+                            ? 0.77
+                            : 0.83)
+                : level == "high"
+                    ? Color(0xFF262626)
+                    : level == "medium"
+                        ? Color(0xFF1E1E1E)
+                        : Color(0xFF161616),
             "lightDarkAccentHeavyLight": lightDarkAccentHeavyLight,
             "canvasContainer": const Color(0xFF242424),
-            "lightDarkAccentHeavy": const Color(0xFF444444),
+            "lightDarkAccentHeavy": level == "high"
+                ? const Color(0xFF5E5E5E)
+                : level == "medium"
+                    ? const Color(0xFF505050)
+                    : const Color(0xFF444444),
             "shadowColor": const Color(0x69BDBDBD),
             "shadowColorLight": appStateSettings["materialYou"]
                 ? Colors.transparent
                 : Color(0x28747474),
-            "unPaidUpcoming": Color(0xFF7DB6CC),
-            "unPaidOverdue": Color(0xFF8395FF),
-            "incomeAmount": Color(0xFF62CA77),
-            "expenseAmount": Color(0xFFDA7272),
-            "warningOrange": Color(0xFFDA9C72),
+            "unPaidUpcoming":
+                level == "high" ? Color(0xFFA6DCF0) : Color(0xFF7DB6CC),
+            "unPaidOverdue":
+                level == "high" ? Color(0xFFB0BCFF) : Color(0xFF8395FF),
+            "incomeAmount": level == "high"
+                ? Color(0xFF8CE89E)
+                : level == "medium"
+                    ? Color(0xFF74D788)
+                    : Color(0xFF62CA77),
+            "expenseAmount": level == "high"
+                ? Color(0xFFFF9C9C)
+                : level == "medium"
+                    ? Color(0xFFE88484)
+                    : Color(0xFFDA7272),
+            "warningOrange":
+                level == "high" ? Color(0xFFFFC08F) : Color(0xFFDA9C72),
             "starYellow": Colors.yellow,
-            "dividerColor": appStateSettings["materialYou"]
-                ? Color(0x13FFFFFF)
-                : Color(0x6F363636),
+            "dividerColor": level == "high"
+                ? Color(0x40FFFFFF)
+                : level == "medium"
+                    ? Color(0x26FFFFFF)
+                    : appStateSettings["materialYou"]
+                        ? Color(0x13FFFFFF)
+                        : Color(0x6F363636),
             "standardContainerColor": getPlatform() == PlatformOS.isIOS
                 ? themeData.colorScheme.background
                 : appStateSettings["materialYou"]
@@ -680,5 +758,9 @@ ThemeData getDarkTheme() {
 // "textLight" is very faint there)
 Color softTextColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? Colors.white.withOpacity(0.64)
+        ? Colors.white.withOpacity(contrastLevel() == "high"
+            ? 0.82
+            : contrastLevel() == "medium"
+                ? 0.72
+                : 0.64)
         : getColor(context, "textLight");
