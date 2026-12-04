@@ -1,3 +1,4 @@
+import 'package:budget/struct/languageMap.dart';
 import 'dart:async';
 
 import 'package:budget/struct/aiAssistant/aiAssistant.dart';
@@ -161,7 +162,9 @@ class AiVoice {
       return null;
     } else if (lower.contains("permission") || lower.contains("not-allowed")) {
       return (AiException(
-          "Microphone access is blocked. Allow the microphone for Cashew and try again."));
+          "Microphone access is blocked. Allow the microphone for " +
+              globalAppName +
+              " and try again."));
     } else if (lower.contains("audio-capture") ||
         lower.contains("error_audio")) {
       return (AiException(
@@ -279,7 +282,9 @@ class AiVoice {
             "Voice input isn't available in this browser. Try Chrome or Edge, and allow the microphone.");
     } else if (!await _initSpeech()) {
       throw AiException(
-          "Voice input isn't available. Allow microphone access for Cashew and make sure the Google app (speech services) is installed and enabled.");
+          "Voice input isn't available. Allow microphone access for " +
+              globalAppName +
+              " and make sure the Google app (speech services) is installed and enabled.");
     }
 
     // Never wait on the speech engine: if it hangs, listening still starts
@@ -312,7 +317,9 @@ class AiVoice {
         if (!session.started && session.heard == "") {
           session.fail(AiException(kIsWeb
               ? "The microphone didn't start listening. Allow the microphone for this site, then try again."
-              : "The microphone didn't start listening. Check that Cashew may use the microphone, then try again."));
+              : "The microphone didn't start listening. Check that " +
+                  globalAppName +
+                  " may use the microphone, then try again."));
         }
       });
 

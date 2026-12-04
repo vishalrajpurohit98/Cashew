@@ -144,7 +144,7 @@ class AiClient {
         "Content-Type": "application/json",
         // OpenRouter uses these to show where requests come from
         "HTTP-Referer": "https://github.com/jameskokoska/Cashew",
-        "X-Title": "Cashew",
+        "X-Title": "Kharcha",
       };
 
   void _checkReady() {

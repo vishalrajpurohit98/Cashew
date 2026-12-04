@@ -1,3 +1,4 @@
+import 'package:budget/struct/languageMap.dart';
 import 'dart:async';
 
 import 'package:budget/database/tables.dart';
@@ -65,7 +66,7 @@ Future<void> remindAboutPendingSyncInBackground() async {
     await flutterLocalNotificationsPlugin.show(
       _reminderNotificationId,
       "Changes not synced",
-      "Open Cashew and tap Sync so your other devices get them.",
+      "Open " + globalAppName + " and tap Sync so your other devices get them.",
       NotificationDetails(
         android: AndroidNotificationDetails(
           'syncReminders',

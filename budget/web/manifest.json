@@ -1,11 +1,11 @@
 {
-    "name": "Cashew",
-    "short_name": "Cashew",
+    "name": "Kharcha",
+    "short_name": "Kharcha",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#5f85c2",
-    "description": "A budget and financial tracking application designed for you",
+    "description": "Kharcha: a personal expense tracker",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
