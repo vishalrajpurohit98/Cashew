@@ -148,8 +148,7 @@ class _AddAssociatedTitlePageState extends State<AddAssociatedTitlePage> {
   @override
   Widget build(BuildContext context) {
     return PopupFramework(
-      title:
-          widget.associatedTitle == null ? "add-title".tr() : "edit-title".tr(),
+      title: widget.associatedTitle == null ? "Add rule" : "Edit rule",
       child: Column(
         children: [
           Row(
@@ -192,7 +191,7 @@ class _AddAssociatedTitlePageState extends State<AddAssociatedTitlePage> {
           canAddTitle ?? false
               ? Button(
                   label: widget.associatedTitle == null
-                      ? "add-title".tr()
+                      ? "Add rule"
                       : "save-changes".tr(),
                   width: MediaQuery.sizeOf(context).width,
                   onTap: () async {
@@ -201,7 +200,7 @@ class _AddAssociatedTitlePageState extends State<AddAssociatedTitlePage> {
                 )
               : Button(
                   label: widget.associatedTitle == null
-                      ? "add-title".tr()
+                      ? "Add rule"
                       : "save-changes".tr(),
                   width: MediaQuery.sizeOf(context).width,
                   onTap: () {},

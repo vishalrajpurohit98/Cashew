@@ -29,7 +29,10 @@ import 'package:budget/functions.dart';
 import 'package:budget/struct/settings.dart';
 
 class SubscriptionsPage extends StatefulWidget {
-  const SubscriptionsPage({Key? key}) : super(key: key);
+  const SubscriptionsPage({this.header, this.title, Key? key})
+      : super(key: key);
+  final Widget? header;
+  final String? title;
 
   @override
   State<SubscriptionsPage> createState() => SubscriptionsPageState();
@@ -77,7 +80,7 @@ class SubscriptionsPageState extends State<SubscriptionsPage> {
           ),
         ),
         dragDownToDismiss: true,
-        title: "subscriptions".tr(),
+        title: widget.title ?? "subscriptions".tr(),
         actions: [
           CustomPopupMenuButton(
             showButtons: enableDoubleColumn(context),
@@ -103,9 +106,11 @@ class SubscriptionsPageState extends State<SubscriptionsPage> {
           ),
         ],
         slivers: [
+          if (widget.header != null) SliverToBoxAdapter(child: widget.header),
           SliverToBoxAdapter(
             child: TotalUpcomingHeaderPeriodSwitcher(
-              transactionListStream: database.getAllSubscriptions().$1,
+              transactionListStream:
+                  database.getAllSubscriptions(includeRepetitive: true).$1,
               selectedType: selectedType,
               setSelectedType: (chosenType) {
                 setState(() {
@@ -113,6 +118,12 @@ class SubscriptionsPageState extends State<SubscriptionsPage> {
                 });
               },
               selectedSubtitleTranslation: (selectedType) {
+                if (widget.title != null)
+                  return selectedType == SelectedSubscriptionsType.yearly
+                      ? "Repeating, per year"
+                      : selectedType == SelectedSubscriptionsType.monthly
+                          ? "Repeating, per month"
+                          : "Repeating, total";
                 return selectedType == SelectedSubscriptionsType.yearly
                     ? "yearly-subscriptions".tr()
                     : selectedType == SelectedSubscriptionsType.monthly
@@ -122,7 +133,7 @@ class SubscriptionsPageState extends State<SubscriptionsPage> {
             ),
           ),
           StreamBuilder<List<Transaction>>(
-            stream: database.getAllSubscriptions().$1,
+            stream: database.getAllSubscriptions(includeRepetitive: true).$1,
             builder: (context, snapshot) {
               if (snapshot.hasData) {
                 if (snapshot.data!.length <= 0) {

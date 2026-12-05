@@ -198,6 +198,16 @@ And reorganised what was left:
 - Font and animation settings moved to **More Options → Motion and font**. The activity log is under **More Options → Transactions**.
 - Home starts with a lighter set of sections: the summary card, pinned budgets, upcoming/overdue and the transaction list. The account switcher, account list, spending graph, pie chart and heat map are hidden, not removed: turn any of them back on in **Settings → Edit Home Page**.
 
+The simplify update after that:
+
+- **One + button.** Tap it to add; hold it to talk to the AI assistant. The quick-add sheet and the full add page both have an AI button too.
+- **More** is down to six tiles. **Recurring** holds repeating payments (subscriptions and repetitive) and scheduled ones on two tabs. **Goals & loans** holds both on two tabs. Budgets is only in the bottom bar.
+- **Transaction types** show as **One-time / Recurring / Loan**. Recurring saves as a subscription. Loan becomes Lent for an expense and Borrowed for income. Existing Upcoming and Repetitive items keep their type. **More Options → Transactions → Show all transaction types** brings back the full list.
+- **Titles** is now **Auto-category rules**. It was already the same list.
+- **Home:** Upcoming and Overdue are one slim row that disappears when nothing is due. The overall monthly budget is no longer pinned, because the summary card shows the same total. Its amount became the card's monthly limit if you hadn't set one. You can re-pin it from the budget's page.
+- **₹ only:** new accounts are in rupees, and currency pickers and exchange rates are hidden. **More Options → Accounts → Several currencies** brings them back. This switch turned itself on if any of your accounts used another currency.
+- **Automatic sync:** the app syncs when it opens, when it comes back from the background, and about 10 seconds after a change. You only see a message when changes arrive from another device. If it can't sync (offline), the sync dot and reminder still appear. You can turn it off on the Sync page.
+
 For backups, use **Settings → Data → Export / Import Kharcha Data File**, which saves the whole database to a file you control.
 
 ### Building on your own computer

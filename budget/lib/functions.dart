@@ -1209,6 +1209,8 @@ List<String> popularCurrencies = [
 ];
 
 String getDevicesDefaultCurrencyCode() {
+  // Rupee-only unless "Several currencies" is on
+  if (appStateSettings["multiCurrency"] != true) return "inr";
   try {
     String? currentCountryCode =
         WidgetsBinding.instance.platformDispatcher.locale.countryCode;

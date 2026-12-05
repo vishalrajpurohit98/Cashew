@@ -1,3 +1,4 @@
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -88,6 +89,20 @@ dynamic transactionTypeDisplayToEnum = {
   TransactionSpecialType.debt: "Borrowed",
   TransactionSpecialType.credit: "Lent",
 };
+
+const Map<String, String> simpleTypeLabels = {
+  "one-time": "One-time",
+  "recurring": "Recurring",
+  "loan": "Loan",
+};
+
+String simpleTypeOf(TransactionSpecialType? type) {
+  if (type == TransactionSpecialType.subscription ||
+      type == TransactionSpecialType.repetitive) return "recurring";
+  if (type == TransactionSpecialType.credit ||
+      type == TransactionSpecialType.debt) return "loan";
+  return "one-time";
+}
 
 class AddTransactionPage extends StatefulWidget {
   AddTransactionPage({
@@ -249,6 +264,30 @@ class _AddTransactionPageState extends State<AddTransactionPage>
   void setSelectedNoteController(String note, {bool setInput = true}) {
     if (setInput) setTextInput(_noteInputController, note);
     return;
+  }
+
+  // One-time / Recurring / Loan instead of the six stored types.
+  // Existing Upcoming and Repetitive items keep their type when edited.
+  List<dynamic> simpleTypeChips(List<dynamic> all) {
+    if (appStateSettings["showAllTransactionTypes"] == true) return all;
+    List<dynamic> out = [];
+    for (dynamic t in all) {
+      if (t != null && t is! TransactionSpecialType) continue;
+      String simple = simpleTypeOf(t);
+      if (!out.contains(simple)) out.add(simple);
+    }
+    return out;
+  }
+
+  void selectSimpleType(String simple) {
+    if (simpleTypeOf(selectedType) == simple) return;
+    if (simple == "one-time") {
+      setSelectedType("Default");
+    } else if (simple == "recurring") {
+      setSelectedType("Subscription");
+    } else if (simple == "loan") {
+      setSelectedType(selectedIncome ? "Borrowed" : "Lent");
+    }
   }
 
   void setSelectedType(String type) {
@@ -1144,26 +1183,33 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                     allowMultipleSelected: false,
                     wrapped: enableDoubleColumn(context),
                     onLongPress: (item) {
-                      openSelectSpecialTransactionTypeInfo();
+                      if (appStateSettings["showAllTransactionTypes"] == true)
+                        openSelectSpecialTransactionTypeInfo();
                     },
-                    extraWidgetBefore: Transform.scale(
-                      scale: 1.3,
-                      child: IconButton(
-                        padding: EdgeInsetsDirectional.zero,
-                        visualDensity: VisualDensity.compact,
-                        icon: Icon(
-                          appStateSettings["outlinedIcons"]
-                              ? Icons.info_outlined
-                              : Icons.info_outline_rounded,
-                          size: 19,
-                        ),
-                        onPressed: openSelectSpecialTransactionTypeInfo,
-                      ),
-                    ),
-                    items:
+                    extraWidgetBefore:
+                        appStateSettings["showAllTransactionTypes"] != true
+                            ? null
+                            : Transform.scale(
+                                scale: 1.3,
+                                child: IconButton(
+                                  padding: EdgeInsetsDirectional.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  icon: Icon(
+                                    appStateSettings["outlinedIcons"]
+                                        ? Icons.info_outlined
+                                        : Icons.info_outline_rounded,
+                                    size: 19,
+                                  ),
+                                  onPressed:
+                                      openSelectSpecialTransactionTypeInfo,
+                                ),
+                              ),
+                    items: simpleTypeChips(
                         getTransactionSpecialTypesToShowGivenInitialTypeWhenAddingTransaction(
-                            widget.selectedType, isAddedToLoanObjective),
+                            widget.selectedType, isAddedToLoanObjective)),
                     getLabel: (item) {
+                      if (simpleTypeLabels.containsKey(item))
+                        return simpleTypeLabels[item]!;
                       if (item is TransactionSpecialType || item == null) {
                         return transactionTypeDisplayToEnum[item]
                                 ?.toString()
@@ -1175,7 +1221,9 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       }
                     },
                     onSelected: (item) async {
-                      if (item == "installments") {
+                      if (simpleTypeLabels.containsKey(item)) {
+                        selectSimpleType(item);
+                      } else if (item == "installments") {
                         openPopup(
                           context,
                           title: "track-installments".tr(),
@@ -1199,6 +1247,8 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       }
                     },
                     getSelected: (item) {
+                      if (simpleTypeLabels.containsKey(item))
+                        return simpleTypeOf(selectedType) == item;
                       if (item is TransactionSpecialType || item == null) {
                         return selectedType == item;
                       } else {
@@ -2094,7 +2144,13 @@ class _AddTransactionPageState extends State<AddTransactionPage>
                       ? Icons.delete_outlined
                       : Icons.delete_rounded),
                 )
-              : SizedBox.shrink()
+              : IconButton(
+                  padding: EdgeInsetsDirectional.all(15),
+                  tooltip: "Say it to AI",
+                  onPressed: () =>
+                      pushRoute(context, AiAssistantPage(startListening: true)),
+                  icon: Icon(Icons.auto_awesome_rounded),
+                )
         ],
         overlay: MinimizeKeyboardFABOverlay(isEnabled: notesInputFocused),
         staticOverlay: Align(
@@ -4389,74 +4445,108 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
           ),
           // Attachments are stored in Google Drive, which this build does not use
           if (googleAccountFeaturesEnabled)
-          HorizontalBreak(
-            padding: EdgeInsetsDirectional.zero,
-            color: appStateSettings["materialYou"]
-                ? dynamicPastel(
-                    context,
-                    Theme.of(context).colorScheme.secondaryContainer,
-                    amount: 0.1,
-                    inverse: true,
-                  )
-                : getColor(context, "lightDarkAccent"),
-          ),
+            HorizontalBreak(
+              padding: EdgeInsetsDirectional.zero,
+              color: appStateSettings["materialYou"]
+                  ? dynamicPastel(
+                      context,
+                      Theme.of(context).colorScheme.secondaryContainer,
+                      amount: 0.1,
+                      inverse: true,
+                    )
+                  : getColor(context, "lightDarkAccent"),
+            ),
           if (googleAccountFeaturesEnabled)
-          LinkInNotes(
-            color: (appStateSettings["materialYou"]
-                ? Theme.of(context).colorScheme.secondaryContainer
-                : getColor(context, "canvasContainer")),
-            link: "add-attachment".tr(),
-            iconData: appStateSettings["outlinedIcons"]
-                ? Icons.attachment_outlined
-                : Icons.attachment_rounded,
-            iconDataAfter: appStateSettings["outlinedIcons"]
-                ? Icons.add_outlined
-                : Icons.add_rounded,
-            onTap: () async {
-              openBottomSheet(
-                context,
-                // We need to use the custom controller because the ask for title popup uses the default controller
-                // Which we need to control separately
-                useCustomController: true,
-                reAssignBottomSheetControllerGlobal: false,
-                PopupFramework(
-                  title: "add-attachment".tr().capitalizeFirstofEach,
-                  subtitle: "add-attachment-description".tr(),
-                  child: Column(
-                    children: [
-                      if (kIsWeb == false)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(bottom: 13),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButtonStacked(
-                                  filled: false,
-                                  alignStart: true,
-                                  alignBeside: true,
-                                  padding: EdgeInsetsDirectional.symmetric(
-                                      horizontal: 20, vertical: 20),
-                                  text: "take-photo".tr(),
-                                  iconData: appStateSettings["outlinedIcons"]
-                                      ? Icons.camera_alt_outlined
-                                      : Icons.camera_alt_rounded,
-                                  onTap: () async {
-                                    popRoute(context);
-                                    if (await checkLockedFeatureIfInDemoMode(
-                                            context) ==
-                                        true) {
-                                      String? result = await getPhotoAndUpload(
-                                          source: ImageSource.camera);
-                                      if (result != null)
-                                        addAttachmentLinkToNote(result);
-                                    }
-                                  },
+            LinkInNotes(
+              color: (appStateSettings["materialYou"]
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                  : getColor(context, "canvasContainer")),
+              link: "add-attachment".tr(),
+              iconData: appStateSettings["outlinedIcons"]
+                  ? Icons.attachment_outlined
+                  : Icons.attachment_rounded,
+              iconDataAfter: appStateSettings["outlinedIcons"]
+                  ? Icons.add_outlined
+                  : Icons.add_rounded,
+              onTap: () async {
+                openBottomSheet(
+                  context,
+                  // We need to use the custom controller because the ask for title popup uses the default controller
+                  // Which we need to control separately
+                  useCustomController: true,
+                  reAssignBottomSheetControllerGlobal: false,
+                  PopupFramework(
+                    title: "add-attachment".tr().capitalizeFirstofEach,
+                    subtitle: "add-attachment-description".tr(),
+                    child: Column(
+                      children: [
+                        if (kIsWeb == false)
+                          Padding(
+                            padding:
+                                const EdgeInsetsDirectional.only(bottom: 13),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButtonStacked(
+                                    filled: false,
+                                    alignStart: true,
+                                    alignBeside: true,
+                                    padding: EdgeInsetsDirectional.symmetric(
+                                        horizontal: 20, vertical: 20),
+                                    text: "take-photo".tr(),
+                                    iconData: appStateSettings["outlinedIcons"]
+                                        ? Icons.camera_alt_outlined
+                                        : Icons.camera_alt_rounded,
+                                    onTap: () async {
+                                      popRoute(context);
+                                      if (await checkLockedFeatureIfInDemoMode(
+                                              context) ==
+                                          true) {
+                                        String? result =
+                                            await getPhotoAndUpload(
+                                                source: ImageSource.camera);
+                                        if (result != null)
+                                          addAttachmentLinkToNote(result);
+                                      }
+                                    },
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      if (kIsWeb == false)
+                        if (kIsWeb == false)
+                          Padding(
+                            padding:
+                                const EdgeInsetsDirectional.only(bottom: 13),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButtonStacked(
+                                    filled: false,
+                                    alignStart: true,
+                                    alignBeside: true,
+                                    padding: EdgeInsetsDirectional.symmetric(
+                                        horizontal: 20, vertical: 20),
+                                    text: "select-photo".tr(),
+                                    iconData: appStateSettings["outlinedIcons"]
+                                        ? Icons.photo_library_outlined
+                                        : Icons.photo_library_rounded,
+                                    onTap: () async {
+                                      popRoute(context);
+                                      if (await checkLockedFeatureIfInDemoMode(
+                                              context) ==
+                                          true) {
+                                        String? result =
+                                            await getPhotoAndUpload(
+                                                source: ImageSource.gallery);
+                                        addAttachmentLinkToNote(result);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         Padding(
                           padding: const EdgeInsetsDirectional.only(bottom: 13),
                           child: Row(
@@ -4468,17 +4558,16 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                                   alignBeside: true,
                                   padding: EdgeInsetsDirectional.symmetric(
                                       horizontal: 20, vertical: 20),
-                                  text: "select-photo".tr(),
+                                  text: "select-file".tr(),
                                   iconData: appStateSettings["outlinedIcons"]
-                                      ? Icons.photo_library_outlined
-                                      : Icons.photo_library_rounded,
+                                      ? Icons.file_open_outlined
+                                      : Icons.file_open_rounded,
                                   onTap: () async {
                                     popRoute(context);
                                     if (await checkLockedFeatureIfInDemoMode(
                                             context) ==
                                         true) {
-                                      String? result = await getPhotoAndUpload(
-                                          source: ImageSource.gallery);
+                                      String? result = await getFileAndUpload();
                                       addAttachmentLinkToNote(result);
                                     }
                                   },
@@ -4487,41 +4576,12 @@ class _TransactionNotesTextInputState extends State<TransactionNotesTextInput> {
                             ],
                           ),
                         ),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(bottom: 13),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButtonStacked(
-                                filled: false,
-                                alignStart: true,
-                                alignBeside: true,
-                                padding: EdgeInsetsDirectional.symmetric(
-                                    horizontal: 20, vertical: 20),
-                                text: "select-file".tr(),
-                                iconData: appStateSettings["outlinedIcons"]
-                                    ? Icons.file_open_outlined
-                                    : Icons.file_open_rounded,
-                                onTap: () async {
-                                  popRoute(context);
-                                  if (await checkLockedFeatureIfInDemoMode(
-                                          context) ==
-                                      true) {
-                                    String? result = await getFileAndUpload();
-                                    addAttachmentLinkToNote(result);
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
           AnimatedSizeSwitcher(
             child: extractedLinks.length <= 0
                 ? Container(

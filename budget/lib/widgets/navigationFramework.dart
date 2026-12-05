@@ -1,5 +1,6 @@
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
+import 'package:budget/struct/simplify2.dart';
 import 'package:budget/struct/syncPending.dart';
 import 'package:animations/animations.dart';
 import 'package:budget/colors.dart';
@@ -452,11 +453,11 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       print("Entire app loaded");
 
-      // No automatic sync after changes: sync is manual only in this build.
-      // Changes are tracked so the app can remind you to sync.
+      // Changes are tracked; they sync automatically (see syncPending.dart)
       startTrackingSyncPending();
       startCardLimitAlerts();
       startPaymentCapture();
+      applySimplify2();
       Future.delayed(Duration(seconds: 6), checkCardLimits);
 
       if (kIsWeb) {
@@ -510,31 +511,13 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // AI assistant, next to the add button
-              AnimateFAB(
-                key: ValueKey(2),
-                fab: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 12, bottom: 4),
-                  child: FAB(
-                    tooltip: "AI Assistant",
-                    iconData: Icons.auto_awesome_rounded,
-                    openPage: AiAssistantPage(),
-                    onLongPress: () => pushRoute(
-                        context, AiAssistantPage(startListening: true)),
-                    fabSize: 52,
-                    borderRadius: 16,
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    colorIcon:
-                        Theme.of(context).colorScheme.onSecondaryContainer,
-                  ),
-                ),
-                // Wherever the add button is shown
-                condition: [0, 1, 2, 14].contains(currentPage),
-              ),
               AnimateFAB(
                 key: ValueKey(1),
                 fab: AddFAB(
-                  tooltip: "add-transaction".tr(),
+                  tooltip: "Add (hold for AI assistant)",
+                  // Holding + opens the AI assistant, listening
+                  onLongPress: () =>
+                      pushRoute(context, AiAssistantPage(startListening: true)),
                   // Quick add sheet; its "More details" opens the full page
                   onTap: appStateSettings["quickAddFromPlus"] == false
                       ? null

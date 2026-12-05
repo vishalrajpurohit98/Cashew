@@ -10,11 +10,16 @@ import 'package:budget/struct/settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:budget/widgets/navigationFramework.dart';
+import 'package:budget/widgets/openSnackbar.dart';
+import 'package:budget/widgets/globalSnackbar.dart';
 
 // Keeps track of whether this device has changes that have not been synced.
-// Sync is manual, so the app reminds you: a dot on the home screen sync
-// button, a warning before leaving, and a notification when the app is left
-// in the background with unsynced changes.
+// With "Sync automatically" on (the default) the app syncs on open, when it
+// comes back from the background and ~10 s after the last change. If that
+// fails (offline) or it is off, the app reminds you: a dot on the home screen
+// sync button, a warning before leaving, and a notification when the app is
+// left in the background with unsynced changes.
 
 final ValueNotifier<bool> syncPendingNotifier = ValueNotifier(false);
 StreamSubscription? _changes;
@@ -36,7 +41,10 @@ void startTrackingSyncPending() {
     if (DateTime.now().isBefore(_ignoreChangesUntil)) return;
     if (appStateSettings["previewDemo"] == true) return;
     _setPending(true);
+    _scheduleAutoSync(Duration(seconds: 10));
   });
+  // Bring in other devices' changes shortly after opening
+  _scheduleAutoSync(Duration(seconds: 6));
   installLeaveGuard(
     shouldWarn: () => shouldWarnAboutPendingSync,
     message: "You have changes that are not synced yet.",
@@ -58,8 +66,52 @@ void _setPending(bool pending) {
   sharedPreferences.setBool("syncPending", pending);
 }
 
+bool get autoSyncEnabled =>
+    appStateSettings["autoSyncFirebase"] != false &&
+    appStateSettings["previewDemo"] != true;
+
+Timer? _autoSyncTimer;
+DateTime _lastAutoSync = DateTime(0);
+
+void _scheduleAutoSync(Duration delay) {
+  if (!autoSyncEnabled) return;
+  _autoSyncTimer?.cancel();
+  _autoSyncTimer = Timer(delay, autoSyncNow);
+}
+
+/// A quiet sync: no message unless changes arrived from other devices.
+/// If it fails (offline, signed out) the change stays pending.
+Future<void> autoSyncNow() async {
+  _autoSyncTimer?.cancel();
+  if (!autoSyncEnabled || !isSignedInToFirebaseSync || firebaseSyncRunning)
+    return;
+  BuildContext? context = navigatorKey.currentContext;
+  if (context == null) return;
+  _lastAutoSync = DateTime.now();
+  try {
+    FirebaseSyncResult result = await runFirebaseSync(context);
+    if (result.changesApplied > 0)
+      openSnackbar(SnackbarMessage(
+        title: "Synced",
+        description: result.changesApplied.toString() +
+            (result.changesApplied == 1 ? " change" : " changes") +
+            " from your other devices",
+        icon: Icons.cloud_done_rounded,
+      ));
+  } catch (e) {
+    print("Automatic sync: " + e.toString());
+  }
+}
+
+/// Coming back to the app: sync if it has been a couple of minutes
+void autoSyncOnResume() {
+  if (DateTime.now().difference(_lastAutoSync) > Duration(minutes: 2) ||
+      syncPendingNotifier.value) _scheduleAutoSync(Duration(seconds: 1));
+}
+
 /// When the app goes to the background with unsynced changes (Android)
 Future<void> remindAboutPendingSyncInBackground() async {
+  if (syncPendingNotifier.value && autoSyncEnabled) await autoSyncNow();
   if (kIsWeb || !shouldWarnAboutPendingSync || _reminderShown) return;
   _reminderShown = true;
   try {

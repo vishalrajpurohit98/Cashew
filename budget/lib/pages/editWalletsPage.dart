@@ -1,3 +1,4 @@
+import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -732,11 +733,28 @@ class WalletsSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    bool multi = appStateSettings["multiCurrency"] == true;
     return Column(
       children: [
         ShowAccountLabelSettingToggle(),
-        ShowCurrencyLabelSettingToggle(),
-        ExchangeRateSettingPage(backgroundColor: backgroundColor),
+        SettingsContainerSwitch(
+          title: "Several currencies",
+          description: multi
+              ? "Currency pickers and exchange rates are shown"
+              : "Off: everything is in ₹. Turn on for accounts in other currencies",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.currency_exchange_outlined
+              : Icons.currency_exchange_rounded,
+          initialValue: multi,
+          onSwitched: (value) async {
+            await updateSettings("multiCurrency", value,
+                updateGlobalState: true);
+            if (value) getExchangeRates();
+          },
+        ),
+        if (multi) ShowCurrencyLabelSettingToggle(),
+        if (multi) ExchangeRateSettingPage(backgroundColor: backgroundColor),
+        if (multi) PrimaryCurrencySetting(),
       ],
     );
   }

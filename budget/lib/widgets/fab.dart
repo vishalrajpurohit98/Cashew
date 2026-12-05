@@ -16,9 +16,13 @@ class AddFAB extends StatelessWidget {
     this.enableLongPress = false,
     this.color,
     this.colorIcon,
+    this.onLongPress,
     super.key,
   });
   final Widget? openPage;
+
+  /// Replaces the default long-press (the "add more things" sheet)
+  final VoidCallback? onLongPress;
   final VoidCallback? onTap;
   final String? tooltip;
   final bool enableLongPress;
@@ -38,14 +42,15 @@ class AddFAB extends StatelessWidget {
       onTap: onTap,
       fabSize: getIsFullScreen(context) == false ? 60 : 70,
       borderRadius: getIsFullScreen(context) == false ? 18 : 22,
-      onLongPress: () {
-        openBottomSheet(
-          context,
-          PopupFramework(
-            child: AddMoreThingsPopup(),
-          ),
-        );
-      },
+      onLongPress: onLongPress ??
+          () {
+            openBottomSheet(
+              context,
+              PopupFramework(
+                child: AddMoreThingsPopup(),
+              ),
+            );
+          },
     );
   }
 }

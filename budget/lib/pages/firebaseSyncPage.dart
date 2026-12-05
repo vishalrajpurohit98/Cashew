@@ -6,6 +6,8 @@ import 'package:budget/functions.dart';
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/struct/firebaseSyncConfig.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/struct/syncPending.dart';
+import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/struct/syncClient.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
@@ -23,8 +25,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/material.dart';
 
-// Sign in to your own Firebase project and sync by hand.
-// Sync only ever runs when the "Sync now" button is pressed.
+// Sign in to your own Firebase project. Sync runs automatically (see
+// struct/syncPending.dart) and from the "Sync now" button.
 class FirebaseSyncPage extends StatefulWidget {
   const FirebaseSyncPage({Key? key}) : super(key: key);
 
@@ -483,11 +485,26 @@ class _FirebaseSyncPageState extends State<FirebaseSyncPage> {
           onTap: _sync,
         ),
       ),
-      SizedBox(height: 14),
-      _paragraph(
-          "Sync only runs when you press this button. It uploads this device's data and brings in what changed on your other devices."),
-      _paragraph(
-          "To move a change from one device to another: press Sync now on the device you changed, then on the other one."),
+      SizedBox(height: 10),
+      SettingsContainerSwitch(
+        title: "Sync automatically",
+        description:
+            "When the app opens, comes back from the background, and about 10 seconds after a change",
+        icon: appStateSettings["outlinedIcons"]
+            ? Icons.sync_lock_outlined
+            : Icons.autorenew_rounded,
+        initialValue: appStateSettings["autoSyncFirebase"] != false,
+        onSwitched: (value) async {
+          await updateSettings("autoSyncFirebase", value,
+              updateGlobalState: false);
+          if (value) autoSyncNow();
+          setState(() {});
+        },
+      ),
+      SizedBox(height: 6),
+      _paragraph(appStateSettings["autoSyncFirebase"] != false
+          ? "Each sync uploads this device's data and brings in what changed on your other devices. Sync now forces one straight away."
+          : "Sync only runs when you press Sync now. Press it on the device you changed, then on the other one."),
       SizedBox(height: 20),
       Center(
         child: LowKeyButton(

@@ -1842,14 +1842,18 @@ class FinanceDatabase extends _$FinanceDatabase {
   }
 
   // This gets all overdue subscription transactions
-  (Stream<List<Transaction>>, Future<List<Transaction>>) getAllSubscriptions() {
+  /// includeRepetitive: also repeating payments (the Recurring page)
+  (Stream<List<Transaction>>, Future<List<Transaction>>) getAllSubscriptions(
+      {bool includeRepetitive = false}) {
     final query = select(transactions)
       ..orderBy([(t) => OrderingTerm.asc(t.dateCreated)])
       ..where(
         (transaction) =>
             transactions.paid.equals(false) &
-            transactions.type
-                .equals(TransactionSpecialType.subscription.index) &
+            transactions.type.isIn([
+              TransactionSpecialType.subscription.index,
+              if (includeRepetitive) TransactionSpecialType.repetitive.index,
+            ]) &
             transactions.skipPaid.equals(false),
       );
     return (query.watch(), query.get());

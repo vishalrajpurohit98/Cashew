@@ -19,6 +19,7 @@ import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/settingsContainers.dart';
 import 'package:budget/widgets/textInput.dart';
 import 'package:budget/widgets/textWidgets.dart';
+import 'package:budget/colors.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart' hide SliverReorderableList;
 import 'package:flutter/services.dart' hide TextInput;
@@ -67,11 +68,11 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
         horizontalPaddingConstrained: true,
         dragDownToDismiss: true,
         dragDownToDismissEnabled: dragDownToDismissEnabled,
-        title: "edit-titles".tr(),
+        title: "Auto-category rules",
         scrollToTopButton: true,
         floatingActionButton: AnimateFABDelayed(
           fab: AddFAB(
-            tooltip: "add-title".tr(),
+            tooltip: "Add a rule",
             onTap: () {
               openBottomSheet(
                 context,
@@ -88,7 +89,7 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
             items: [
               DropdownItemMenu(
                 id: "add-title",
-                label: "add-title".tr(),
+                label: "Add a rule",
                 icon: appStateSettings["outlinedIcons"]
                     ? Icons.add_outlined
                     : Icons.add_rounded,
@@ -120,6 +121,18 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 20, 12),
+              child: TextFont(
+                text:
+                    "When a title, SMS or AI entry contains one of these words, its category is picked for you. New titles you type are added here automatically (turn that off in ⋮ → Settings).",
+                fontSize: 13.5,
+                maxLines: 5,
+                textColor: getColor(context, "textLight"),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
               padding: const EdgeInsetsDirectional.only(bottom: 8.0),
               child: Focus(
                 onFocusChange: (value) {
@@ -128,7 +141,7 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
                   });
                 },
                 child: TextInput(
-                  labelText: "search-titles-placeholder".tr(),
+                  labelText: "Search rules",
                   icon: appStateSettings["outlinedIcons"]
                       ? Icons.search_outlined
                       : Icons.search_rounded,

@@ -36,8 +36,10 @@ import 'package:budget/widgets/transactionEntry/incomeAmountArrow.dart';
 
 class UpcomingOverdueTransactions extends StatefulWidget {
   const UpcomingOverdueTransactions(
-      {required this.overdueTransactions, super.key});
+      {required this.overdueTransactions, this.header, this.title, super.key});
   final bool? overdueTransactions;
+  final Widget? header;
+  final String? title;
 
   @override
   State<UpcomingOverdueTransactions> createState() =>
@@ -86,7 +88,7 @@ class UpcomingOverdueTransactionsState
           ),
         ),
         listID: pageId,
-        title: "scheduled".tr(),
+        title: widget.title ?? "scheduled".tr(),
         dragDownToDismiss: true,
         actions: [
           CustomPopupMenuButton(
@@ -112,6 +114,7 @@ class UpcomingOverdueTransactionsState
           ),
         ],
         slivers: [
+          if (widget.header != null) SliverToBoxAdapter(child: widget.header),
           SliverToBoxAdapter(
               child: AnimatedSizeSwitcher(
             child: overdueTransactions == null

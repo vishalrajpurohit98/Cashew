@@ -36,8 +36,11 @@ import 'package:budget/widgets/textInput.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 class CreditDebtTransactions extends StatefulWidget {
-  const CreditDebtTransactions({required this.isCredit, super.key});
+  const CreditDebtTransactions(
+      {required this.isCredit, this.header, this.title, super.key});
   final bool? isCredit;
+  final Widget? header;
+  final String? title;
 
   @override
   State<CreditDebtTransactions> createState() => CreditDebtTransactionsState();
@@ -387,7 +390,7 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                 ),
               ),
               listID: pageId,
-              title: "loans".tr(),
+              title: widget.title ?? "loans".tr(),
               dragDownToDismiss: true,
               bodyBuilder: (scrollController, scrollPhysics, sliverAppBar) {
                 if (allLoanObjectivesSnapshot.hasData == false)
@@ -399,6 +402,8 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                     controller: _scrollController,
                     slivers: [
                       sliverAppBar,
+                      if (widget.header != null)
+                        SliverToBoxAdapter(child: widget.header),
                       ...loanInfoAppBar,
                       ...oneTimeLoanList(false)
                     ],
@@ -420,6 +425,8 @@ class CreditDebtTransactionsState extends State<CreditDebtTransactions>
                         sliver: MultiSliver(
                           children: [
                             sliverAppBar,
+                            if (widget.header != null)
+                              SliverToBoxAdapter(child: widget.header),
                             SliverToBoxAdapter(
                               child: Padding(
                                 padding: EdgeInsetsDirectional.only(bottom: 13),

@@ -240,6 +240,14 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "wallpaperColoursApplied": false,
     // One-time tidy of Home and settings (see settings.dart)
     "declutterApplied": false,
+    // Second tidy: one + button, Recurring page, ₹ only (see settings.dart)
+    "simplify2Applied": false,
+    // One-time / Recurring / Loan instead of all six transaction types
+    "showAllTransactionTypes": false,
+    // Show currency pickers, exchange rates and per-account currencies
+    "multiCurrency": false,
+    // Sync with Firebase on open and shortly after each change
+    "autoSyncFirebase": true,
     "customNumberFormat": false,
     "numberFormatDelimiter": ",",
     "numberFormatDecimal": ".",

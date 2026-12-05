@@ -726,17 +726,21 @@ class _AddWalletPageState extends State<AddWalletPage> {
               ),
             ),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
-          CurrencyPicker(
-            showExchangeRateInfoNotice: true,
-            onSelected: setSelectedCurrency,
-            initialCurrency: selectedCurrency,
-            onHasFocus: () {
-              // Disable scroll when focus - because iOS header height is different than that of Android.
-              // Future.delayed(Duration(milliseconds: 500), () {
-              //   addWalletPageKey.currentState?.scrollTo(250);
-              // });
-            },
-          ),
+          // Hidden in rupee-only mode (unless this account already uses
+          // another currency)
+          if (appStateSettings["multiCurrency"] == true ||
+              selectedCurrency != "inr")
+            CurrencyPicker(
+              showExchangeRateInfoNotice: true,
+              onSelected: setSelectedCurrency,
+              initialCurrency: selectedCurrency,
+              onHasFocus: () {
+                // Disable scroll when focus - because iOS header height is different than that of Android.
+                // Future.delayed(Duration(milliseconds: 500), () {
+                //   addWalletPageKey.currentState?.scrollTo(250);
+                // });
+              },
+            ),
           SliverToBoxAdapter(child: SizedBox(height: 65)),
           // SliverToBoxAdapter(
           //   child: KeyboardHeightAreaAnimated(),

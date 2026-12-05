@@ -144,10 +144,10 @@ Map<String, NavBarIconData> getNavBarIconsData() {
     ),
     "titlesDetails": NavBarIconData(
       iconData: appStateSettings["outlinedIcons"]
-          ? Icons.text_fields_outlined
-          : Icons.text_fields_rounded,
-      label: "titles",
-      labelLong: "titles-details",
+          ? Icons.rule_outlined
+          : Icons.rule_rounded,
+      label: "Auto-category rules",
+      labelLong: "Auto-category rules",
       navigationIndexedStackIndex: 12,
     ),
     "goalsDetails": NavBarIconData(

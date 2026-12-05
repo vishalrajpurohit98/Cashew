@@ -31,6 +31,7 @@ import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
 import 'package:budget/pages/notificationsPage.dart';
 import 'package:budget/pages/subscriptionsPage.dart';
+import 'package:budget/widgets/switchablePages.dart';
 import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/importDB.dart';
 import 'package:budget/widgets/navigationFramework.dart';
@@ -204,18 +205,19 @@ class MorePages extends StatelessWidget {
               children: [
                 Expanded(
                   child: SettingsContainerOpenPage(
-                    openPage: SubscriptionsPage(),
-                    title: navBarIconsData["subscriptions"]!.label.tr(),
+                    openPage: RecurringPage(),
+                    title: "Recurring",
+                    description: "Bills, subscriptions, scheduled",
                     icon: navBarIconsData["subscriptions"]!.iconData,
                     isOutlined: true,
                   ),
                 ),
                 Expanded(
                   child: SettingsContainerOpenPage(
-                    openPage:
-                        UpcomingOverdueTransactions(overdueTransactions: null),
-                    title: navBarIconsData["scheduled"]!.label.tr(),
-                    icon: navBarIconsData["scheduled"]!.iconData,
+                    openPage: GoalsAndLoansPage(),
+                    title: "Goals & loans",
+                    description: "Savings, lent, borrowed",
+                    icon: navBarIconsData["goals"]!.iconData,
                     isOutlined: true,
                   ),
                 ),
@@ -227,32 +229,6 @@ class MorePages extends StatelessWidget {
               children: [
                 Expanded(
                   child: SettingsContainerOpenPage(
-                    openPage: ObjectivesListPage(
-                      backButton: true,
-                    ),
-                    title: navBarIconsData["goals"]!.label.tr(),
-                    icon: navBarIconsData["goals"]!.iconData,
-                    isOutlined: true,
-                  ),
-                ),
-                Expanded(
-                  child: SettingsContainerOpenPage(
-                    openPage: CreditDebtTransactions(isCredit: null),
-                    title: navBarIconsData["loans"]!.label.tr(),
-                    icon: navBarIconsData["loans"]!.iconData,
-                    isOutlined: true,
-                  ),
-                ),
-              ],
-            ),
-          if (hasSideNavigation == false)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  flex: 1,
-                  child: SettingsContainerOpenPage(
-                    isOutlinedColumn: true,
                     openPage: EditWalletsPage(),
                     title: navBarIconsData["accountDetails"]!.label.tr(),
                     icon: navBarIconsData["accountDetails"]!.iconData,
@@ -260,44 +236,13 @@ class MorePages extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  flex: 1,
                   child: SettingsContainerOpenPage(
-                    isOutlinedColumn: true,
-                    // If budget page not pinned to home, open budget list page
-                    openPage: appStateSettings["customNavBarShortcut0"] !=
-                                "budgets" &&
-                            appStateSettings["customNavBarShortcut1"] !=
-                                "budgets" &&
-                            appStateSettings["customNavBarShortcut2"] !=
-                                "budgets"
-                        ? BudgetsListPage(enableBackButton: true)
-                        : EditBudgetPage(),
-                    title: navBarIconsData["budgetDetails"]!.label.tr(),
-                    icon: navBarIconsData["budgetDetails"]!.iconData,
-                    iconScale: navBarIconsData["budgetDetails"]!.iconScale,
-                    isOutlined: true,
-                  ),
-                ),
-                Expanded(
-                  flex: 1,
-                  child: SettingsContainerOpenPage(
-                    isOutlinedColumn: true,
                     openPage: EditCategoriesPage(),
                     title: navBarIconsData["categoriesDetails"]!.label.tr(),
                     icon: navBarIconsData["categoriesDetails"]!.iconData,
                     isOutlined: true,
                   ),
                 ),
-                Expanded(
-                  flex: 1,
-                  child: SettingsContainerOpenPage(
-                    isOutlinedColumn: true,
-                    openPage: EditAssociatedTitlesPage(),
-                    title: navBarIconsData["titlesDetails"]!.label.tr(),
-                    icon: navBarIconsData["titlesDetails"]!.iconData,
-                    isOutlined: true,
-                  ),
-                )
               ],
             ),
           if (hasSideNavigation) SettingsPageContent(),
@@ -582,7 +527,7 @@ class SettingsPageContent extends StatelessWidget {
         SettingsContainerOpenPage(
           openPage: FirebaseSyncPage(),
           title: "sync".tr(),
-          description: "Manual sync with your Firebase project",
+          description: "Automatic sync with your Firebase project",
           icon: appStateSettings["outlinedIcons"]
               ? Icons.sync_outlined
               : Icons.sync_rounded,
@@ -675,15 +620,25 @@ class MoreOptionsPagePreferences extends StatelessWidget {
               ? Icons.ballot_outlined
               : Icons.ballot_rounded,
         ),
+        SettingsContainerSwitch(
+          title: "Show all transaction types",
+          description:
+              "Off: One-time, Recurring, Loan. On: also Upcoming, Subscription, Repetitive, Lent, Borrowed",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.category_outlined
+              : Icons.category_rounded,
+          initialValue: appStateSettings["showAllTransactionTypes"] == true,
+          onSwitched: (value) async {
+            await updateSettings("showAllTransactionTypes", value,
+                updateGlobalState: false);
+          },
+        ),
         SettingsHeader(title: "accounts".tr()),
         WalletsSettings(),
-        PrimaryCurrencySetting(),
         SettingsHeader(title: "budgets".tr()),
         BudgetSettings(),
         SettingsHeader(title: "goals".tr()),
         ObjectiveSettings(),
-        SettingsHeader(title: "titles".tr()),
-        TitlesSettings(),
         SettingsHeader(title: "widgets".tr()),
         WidgetSettings(),
         SettingsHeader(title: "formatting".tr()),

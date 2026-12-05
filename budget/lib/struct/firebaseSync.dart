@@ -25,7 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // ---------------------------------------------------------------------------
-// Manual sync through your own Firebase project (works on the free Spark plan)
+// Sync through your own Firebase project (works on the free Spark plan)
 //
 // How it works
 //  - You sign in with an email and password (Firebase Authentication).
@@ -296,8 +296,8 @@ String _lastSyncedKey(String uid, String deviceId) {
   return "firebase:" + uid + ":" + deviceId;
 }
 
-// The one and only place that talks to Firestore. Only call this in response
-// to the user pressing a sync button.
+// The one and only place that talks to Firestore. Called by the Sync now
+// button and by the automatic sync (see syncPending.dart).
 Future<FirebaseSyncResult> runFirebaseSync(BuildContext context) async {
   _throwIfUnavailable();
   User? user = firebaseSyncUser;

@@ -5,6 +5,7 @@ import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -478,11 +479,25 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
         ),
         Padding(
           padding: const EdgeInsetsDirectional.only(top: 2, bottom: 6),
-          child: TextButton.icon(
-            onPressed: moreDetails,
-            icon:
-                Icon(_icon(Icons.tune_outlined, Icons.tune_rounded), size: 18),
-            label: Text("More details (date, note, repeat…)"),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  pushRoute(context, AiAssistantPage(startListening: true));
+                },
+                icon: Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text("Say it to AI"),
+              ),
+              TextButton.icon(
+                onPressed: moreDetails,
+                icon: Icon(_icon(Icons.tune_outlined, Icons.tune_rounded),
+                    size: 18),
+                label: Text("More details"),
+              ),
+            ],
           ),
         ),
       ],

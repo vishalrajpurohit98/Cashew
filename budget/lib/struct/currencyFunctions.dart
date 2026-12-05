@@ -12,6 +12,8 @@ loadCurrencyJSON() async {
 }
 
 Future<bool> getExchangeRates() async {
+  // Rupee-only mode needs no exchange rates
+  if (appStateSettings["multiCurrency"] != true) return false;
   print("Getting exchange rates for current wallets");
   // List<String?> uniqueCurrencies =
   //     await database.getUniqueCurrenciesFromWallets();

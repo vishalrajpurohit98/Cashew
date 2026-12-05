@@ -41,9 +41,12 @@ double getDifferenceOfLoan(
 }
 
 class ObjectivesListPage extends StatefulWidget {
-  const ObjectivesListPage({required this.backButton, Key? key})
+  const ObjectivesListPage(
+      {required this.backButton, this.header, this.title, Key? key})
       : super(key: key);
   final bool backButton;
+  final Widget? header;
+  final String? title;
 
   @override
   State<ObjectivesListPage> createState() => ObjectivesListPageState();
@@ -61,7 +64,7 @@ class ObjectivesListPageState extends State<ObjectivesListPage> {
     return PageFramework(
       key: pageState,
       dragDownToDismiss: true,
-      title: "goals".tr(),
+      title: widget.title ?? "goals".tr(),
       backButton: widget.backButton,
       horizontalPaddingConstrained: enableDoubleColumn(context) == false,
       actions: [
@@ -101,6 +104,7 @@ class ObjectivesListPageState extends State<ObjectivesListPage> {
           ),
       ],
       slivers: [
+        if (widget.header != null) SliverToBoxAdapter(child: widget.header),
         ObjectiveList(
             showExamplesIfEmpty: true, objectiveType: ObjectiveType.goal),
         SliverToBoxAdapter(
