@@ -162,6 +162,35 @@ Future<bool> initializeSettings() async {
     }
   }
 
+  // Once: a simpler Home (the summary card covers all-spending, charts and
+  // the account switcher; each can be turned back on in Edit Home) and
+  // compact headers only
+  if (appStateSettings["declutterApplied"] != true) {
+    appStateSettings["declutterApplied"] = true;
+    for (String section in [
+      "showWalletSwitcher",
+      "showWalletList",
+      "showAllSpendingSummary",
+      "showSpendingGraph",
+      "showPieChart",
+      "showHeatMap",
+    ]) {
+      appStateSettings[section] = false;
+      appStateSettings[section + "FullScreen"] = false;
+    }
+    for (String section in [
+      "showHomeSummary",
+      "showPinnedBudgets",
+      "showOverdueUpcoming",
+      "showTransactionsList",
+    ]) {
+      appStateSettings[section] = true;
+      appStateSettings[section + "FullScreen"] = true;
+    }
+    appStateSettings["compactHeader"] = true;
+    appStateSettings["showBillSplitterShortcut"] = false;
+  }
+
   if (appStateSettings["uiRefresh2026Applied"] != true) {
     appStateSettings["uiRefresh2026Applied"] = true;
     appStateSettings["showAccountLabelTagInTransactionEntry"] = true;
@@ -236,7 +265,6 @@ Future<bool> updateSettings(
       } else if (page == 3) {
         settingsPageStateKey.currentState?.refreshState();
         settingsPageFrameworkStateKey.currentState?.refreshState();
-        purchasesStateKey.currentState?.refreshState();
       }
     }
   }

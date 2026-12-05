@@ -43,8 +43,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     // FullScreen is added if the section has its own preference when full screen (double column)
     "futureTransactionDaysHomePage": 4,
     "homePageTransactionsListIncomeAndExpenseOnly": true,
-    "showWalletSwitcher": true,
-    "showWalletSwitcherFullScreen": true,
+    "showWalletSwitcher": false,
+    "showWalletSwitcherFullScreen": false,
     "showWalletList": false,
     "showWalletListFullScreen": false,
     "showPinnedBudgets": true,
@@ -55,7 +55,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "showAllSpendingSummaryFullScreen": false,
     "showNetWorth": false,
     "showNetWorthFullScreen": false,
-    "showOverdueUpcoming": false,
+    "showOverdueUpcoming": true,
     "showOverdueUpcomingFullScreen": true,
     "showObjectiveLoans": false,
     "showObjectiveLoansFullScreen": true,
@@ -238,6 +238,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "cardLimitAlerts": "{}",
     // One-time switch-on of wallpaper colours (see settings.dart)
     "wallpaperColoursApplied": false,
+    // One-time tidy of Home and settings (see settings.dart)
+    "declutterApplied": false,
     "customNumberFormat": false,
     "numberFormatDelimiter": ",",
     "numberFormatDecimal": ".",

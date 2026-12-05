@@ -291,10 +291,6 @@ class NavigationSidebarState extends State<NavigationSidebar> {
                               //     navBarIconDataKey: "notifications",
                               //     currentPageIndex: selectedIndex,
                               //   ),
-                              NavigationSidebarButtonWithNavBarIconData(
-                                navBarIconDataKey: "allSpending",
-                                currentPageIndex: selectedIndex,
-                              ),
                               EditDataButtons(selectedIndex: selectedIndex),
                             ],
                           ),

@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
-import 'package:budget/pages/addEmailTemplate.dart';
+import 'package:budget/pages/detectedPaymentsPage.dart';
+import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/pages/addTransactionPage.dart';
-import 'package:budget/pages/autoTransactionsPageEmail.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/throttler.dart';
@@ -256,21 +256,21 @@ Future processAddTransactionRouteFromParams(
 
 Future processMessageToParse(
     BuildContext context, Map<String, String?> params) async {
-  String messageString = params["messageToParse"].toString();
-  recentCapturedNotifications.insert(0, messageString);
-  recentCapturedNotifications.take(50);
-  dynamic result = await queueTransactionFromMessage(
-    messageString,
-    willPushRoute: true,
-    dateTime: await getDateTimeFromParams(params, context),
+  // A bank or payment message sent by an automation app: it joins the
+  // payments waiting for review
+  bool added = await addMessageForReview(
+    params["messageToParse"].toString(),
+    time: await getDateTimeFromParams(params, context) ?? DateTime.now(),
   );
-  if (result == false) {
-    pushRoute(
-      null,
-      AddEmailTemplate(
-        messagesList: recentCapturedNotifications,
-      ),
-    );
+  if (added) {
+    pushRoute(null, DetectedPaymentsPage());
+  } else {
+    openSnackbar(SnackbarMessage(
+      title: "No payment found in that message",
+      icon: appStateSettings["outlinedIcons"]
+          ? Icons.sms_failed_outlined
+          : Icons.sms_failed_rounded,
+    ));
   }
 }
 
@@ -286,8 +286,7 @@ Future executeAppLink(BuildContext? context, Uri uri,
   switch (endPoint) {
     case "addTransaction":
       if (context != null) {
-        if (params["messageToParse"] != null &&
-            appStateSettings["notificationScanningDebug"] == true) {
+        if (params["messageToParse"] != null) {
           processMessageToParse(context, params);
         } else if (params["JSON"] != null) {
           try {
@@ -318,8 +317,7 @@ Future executeAppLink(BuildContext? context, Uri uri,
       break;
     case "addTransactionRoute":
       if (context != null) {
-        if (params["messageToParse"] != null &&
-            appStateSettings["notificationScanningDebug"] == true) {
+        if (params["messageToParse"] != null) {
           processMessageToParse(context, params);
         } else if (params["JSON"] != null) {
           try {

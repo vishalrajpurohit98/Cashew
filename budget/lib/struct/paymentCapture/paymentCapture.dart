@@ -180,6 +180,28 @@ void startPaymentCapture() {
   Future.delayed(Duration(seconds: 3), scanForPayments);
 }
 
+/// A message handed to the app (e.g. by an automation app): if it's a
+/// payment, it joins the list waiting for review. Works on any platform.
+Future<bool> addMessageForReview(String text, {DateTime? time}) async {
+  if (pendingPayments.value.isEmpty) _loadPendingSafe();
+  DetectedPayment? payment = parsePaymentMessage(
+    text: text,
+    time: time ?? DateTime.now(),
+    source: "Shared message",
+    id: "link:" + text.hashCode.toString() + ":" + (time ?? DateTime.now()).millisecondsSinceEpoch.toString(),
+  );
+  if (payment == null) return false;
+  pendingPayments.value = mergeDuplicates([...pendingPayments.value, payment]);
+  _savePending();
+  return true;
+}
+
+void _loadPendingSafe() {
+  try {
+    _loadPending();
+  } catch (_) {}
+}
+
 void dismissPayment(DetectedPayment payment) {
   pendingPayments.value =
       pendingPayments.value.where((p) => p.id != payment.id).toList();

@@ -251,19 +251,6 @@ class DebugPage extends StatelessWidget {
               ? Icons.vibration_outlined
               : Icons.vibration_rounded,
         ),
-        if (getPlatform(ignoreEmulation: true) == PlatformOS.isAndroid)
-          SettingsContainerSwitch(
-            onSwitched: (value) async {
-              await updateSettings("notificationScanningDebug", value,
-                  updateGlobalState: false);
-            },
-            title: "Notification Transactions",
-            description: "Still in testing, enables the settings option",
-            initialValue: appStateSettings["notificationScanningDebug"] == true,
-            icon: appStateSettings["outlinedIcons"]
-                ? Icons.edit_notifications_outlined
-                : Icons.edit_notifications_rounded,
-          ),
         SettingsContainerSwitch(
           onSwitched: (value) async {
             updateSettings("colorTintCategoryIcon", value,
@@ -302,35 +289,6 @@ class DebugPage extends StatelessWidget {
           icon: appStateSettings["outlinedIcons"]
               ? Icons.format_color_text_outlined
               : Icons.format_color_text_rounded,
-        ),
-        DangerousDebugFlag(
-          child: SettingsContainerSwitch(
-            onSwitched: (value) async {
-              updateSettings("emailScanning", value,
-                  updateGlobalState: false, pagesNeedingRefresh: [3]);
-            },
-            title: "Enable Email Scanning",
-            description: "Not verified by Google. Still in testing.",
-            initialValue: appStateSettings["emailScanning"] == true,
-            icon: appStateSettings["outlinedIcons"]
-                ? Icons.mark_email_unread_outlined
-                : Icons.mark_email_unread_rounded,
-          ),
-        ),
-        DangerousDebugFlag(
-          child: SettingsContainerSwitch(
-            onSwitched: (value) async {
-              updateSettings("emailScanningPullToRefresh", value,
-                  pagesNeedingRefresh: [], updateGlobalState: false);
-            },
-            title: "Email Scanning Pull to Refresh",
-            description: "May increase API usage",
-            initialValue:
-                appStateSettings["emailScanningPullToRefresh"] == true,
-            icon: appStateSettings["outlinedIcons"]
-                ? Icons.mark_email_unread_outlined
-                : Icons.mark_email_unread_rounded,
-          ),
         ),
         DangerousDebugFlag(
           child: SettingsContainerSwitch(

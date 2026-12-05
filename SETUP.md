@@ -181,7 +181,24 @@ These depended on the original developer's Google and Firebase projects and cann
 - Gmail transaction scanning and shared budgets (already off by default)
 - In-app feedback to the developer
 
-For backups, use **Settings → Backups → Export / Import Cashew Data File**, which saves the whole database to a file you control.
+The Google sign-in and Drive code is switched off (`googleAccountFeaturesEnabled = false` in `lib/struct/firebaseSync.dart`) rather than deleted, because it shares code with sync.
+
+The declutter update also removed:
+
+- The Pro page, store purchases and every paywall (all features are simply on)
+- Feedback, FAQ, the changelog popup and the "rate the app" popup
+- Email-template transaction scanning and the old notification scanner. **Auto-capture payments** replaces them, and text shared into the app ("Share → Kharcha") now opens as a detected payment for review.
+- The **All Spending** page (the Transactions tab and the Home summary card cover it)
+- The Bill splitter shortcut on the More tab (it is in **Settings → Money tools**)
+
+And reorganised what was left:
+
+- Settings is grouped into **Look**, **Preferences**, **Money tools** and **Data**.
+- **App colours** is a single row: it uses your wallpaper colours or a colour you pick, and the "Colourful backgrounds" switch is inside it.
+- Font and animation settings moved to **More Options → Motion and font**. The activity log is under **More Options → Transactions**.
+- Home starts with a lighter set of sections: the summary card, pinned budgets, upcoming/overdue and the transaction list. The account switcher, account list, spending graph, pie chart and heat map are hidden, not removed: turn any of them back on in **Settings → Edit Home Page**.
+
+For backups, use **Settings → Data → Export / Import Kharcha Data File**, which saves the whole database to a file you control.
 
 ### Building on your own computer
 
