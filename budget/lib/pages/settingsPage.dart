@@ -507,8 +507,8 @@ class SettingsPageContent extends StatelessWidget {
         ),
         SettingsContainerOpenPage(
           openPage: MutualFundsPage(),
-          title: "Mutual funds",
-          description: "Your funds and SIPs at today's prices",
+          title: "Investments",
+          description: "Mutual funds and stocks at today's prices",
           icon: appStateSettings["outlinedIcons"]
               ? Icons.trending_up_outlined
               : Icons.trending_up_rounded,

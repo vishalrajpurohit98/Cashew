@@ -208,6 +208,12 @@ The simplify update after that:
 - **₹ only:** new accounts are in rupees, and currency pickers and exchange rates are hidden. **More Options → Accounts → Several currencies** brings them back. This switch turned itself on if any of your accounts used another currency.
 - **Automatic sync:** the app syncs when it opens, when it comes back from the background, and about 10 seconds after a change. You only see a message when changes arrive from another device. If it can't sync (offline), the sync dot and reminder still appear. You can turn it off on the Sync page.
 
+Home and investments:
+
+- **AI is on Home:** there's an AI button at the top of Home and an "Ask AI" bar under the summary card. Its mic starts voice input straight away. You can switch the bar off in Edit Home.
+- **Optional Home cards** (Settings → Edit Home Page): **Investments** (value and gain), **Tax saver** (progress toward each limit for this tax year) and **Bill splitter** (Split a bill button, and what people owe you).
+- **Investments** (was Mutual funds) also tracks **stocks**. Type an NSE symbol (RELIANCE, TCS), add .BO for BSE, or .US for US shares. Prices come from Yahoo Finance's public chart service and update when you open the page or the Home card. On the website they can't load (the service blocks browsers), so you type the price by hand there. US share prices are in dollars but are added to the total as rupees.
+
 For backups, use **Settings → Data → Export / Import Kharcha Data File**, which saves the whole database to a file you control.
 
 ### Building on your own computer

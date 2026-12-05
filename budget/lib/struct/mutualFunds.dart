@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:budget/struct/settings.dart';
 import 'package:http/http.dart' as http;
 
-// Mutual fund holdings with prices (NAV) from the free public mfapi.in
-// service (AMFI data). Holdings are kept in the app's settings.
+// Mutual fund and stock holdings. Fund prices (NAV) come from the free public
+// mfapi.in service (AMFI data); share prices from Yahoo Finance's public
+// chart service. Holdings are kept in the app's settings. Stocks have a
+// ticker ([symbol]) and a negative [code] that keys their price.
 
 const String _api = "https://api.mfapi.in/mf";
 
@@ -15,9 +17,13 @@ class FundHolding {
     required this.units,
     required this.invested,
     this.sipAmount,
+    this.symbol,
   });
   final int code;
   final String name;
+  // Stock ticker, e.g. "RELIANCE.NS"; null for a mutual fund
+  final String? symbol;
+  bool get isStock => symbol != null;
   double units;
   // Money put in so far
   double invested;
@@ -30,6 +36,7 @@ class FundHolding {
         "units": units,
         "invested": invested,
         "sipAmount": sipAmount,
+        if (symbol != null) "symbol": symbol,
       };
 
   static FundHolding fromJson(Map<String, dynamic> json) => FundHolding(
@@ -38,6 +45,7 @@ class FundHolding {
         units: (json["units"] as num?)?.toDouble() ?? 0,
         invested: (json["invested"] as num?)?.toDouble() ?? 0,
         sipAmount: (json["sipAmount"] as num?)?.toDouble(),
+        symbol: json["symbol"],
       );
 }
 
@@ -104,16 +112,69 @@ FundPrice? parseLatestNav(String body) {
   }
 }
 
-/// Fetches today's NAV for each fund; keeps the last known one on failure
+/// "reliance" -> "RELIANCE.NS" (NSE). Keeps an exchange already given,
+/// e.g. "500325.BO" for BSE or "AAPL" with [addNse] false.
+String normalizeStockSymbol(String text, {bool addNse = true}) {
+  String symbol = text.trim().toUpperCase().replaceAll(" ", "");
+  if (symbol.isEmpty) return symbol;
+  // Yahoo writes US shares without an exchange
+  if (symbol.endsWith(".US")) return symbol.substring(0, symbol.length - 3);
+  if (addNse && !symbol.contains(".") && !symbol.startsWith("^"))
+    symbol = symbol + ".NS";
+  return symbol;
+}
+
+/// A new negative code for a stock (fund codes are positive)
+int newStockCode(List<FundHolding> holdings) {
+  int code = -1;
+  for (FundHolding h in holdings) if (h.code <= code) code = h.code - 1;
+  return code;
+}
+
+/// The price in a Yahoo Finance chart answer
+FundPrice? parseYahooPrice(String body) {
+  try {
+    Map<String, dynamic> meta = jsonDecode(body)["chart"]["result"][0]["meta"];
+    double? price = (meta["regularMarketPrice"] as num?)?.toDouble();
+    if (price == null || price <= 0) return null;
+    int? seconds = (meta["regularMarketTime"] as num?)?.toInt();
+    DateTime time = seconds == null
+        ? DateTime.now()
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    return FundPrice(
+        price,
+        time.day.toString().padLeft(2, "0") +
+            "-" +
+            time.month.toString().padLeft(2, "0") +
+            "-" +
+            time.year.toString());
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<FundPrice?> _fetchPrice(FundHolding h) async {
+  if (h.isStock) {
+    http.Response response = await http
+        .get(Uri.parse("https://query1.finance.yahoo.com/v8/finance/chart/" +
+            Uri.encodeComponent(h.symbol!) +
+            "?range=1d&interval=1d"))
+        .timeout(Duration(seconds: 15));
+    return response.statusCode == 200 ? parseYahooPrice(response.body) : null;
+  }
+  http.Response response = await http
+      .get(Uri.parse(_api + "/" + h.code.toString() + "/latest"))
+      .timeout(Duration(seconds: 15));
+  return response.statusCode == 200 ? parseLatestNav(response.body) : null;
+}
+
+/// Fetches today's price for each fund and stock; keeps the last known one
+/// on failure
 Future<Map<int, FundPrice>> refreshPrices(List<FundHolding> holdings) async {
   Map<int, FundPrice> prices = cachedPrices();
   await Future.wait(holdings.map((h) async {
     try {
-      http.Response response = await http
-          .get(Uri.parse(_api + "/" + h.code.toString() + "/latest"))
-          .timeout(Duration(seconds: 15));
-      FundPrice? price =
-          response.statusCode == 200 ? parseLatestNav(response.body) : null;
+      FundPrice? price = await _fetchPrice(h);
       if (price != null) prices[h.code] = price;
     } catch (_) {}
   }));

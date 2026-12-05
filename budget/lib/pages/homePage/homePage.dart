@@ -1,3 +1,5 @@
+import 'package:budget/pages/homePage/homePageTools.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/generatePreviewData.dart';
 import 'package:budget/database/tables.dart';
@@ -181,6 +183,18 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
       "summary": isHomeScreenSectionEnabled(context, "showHomeSummary")
           ? HomePageSummary()
           : null,
+      "askAi": isHomeScreenSectionEnabled(context, "showAskAi")
+          ? HomePageAskAi()
+          : null,
+      "investments": isHomeScreenSectionEnabled(context, "showInvestments")
+          ? HomePageInvestments()
+          : null,
+      "taxSaver": isHomeScreenSectionEnabled(context, "showTaxSaver")
+          ? HomePageTaxSaver()
+          : null,
+      "billSplitter": isHomeScreenSectionEnabled(context, "showBillSplitter")
+          ? HomePageBillSplitter()
+          : null,
       "wallets": isHomeScreenSectionEnabled(context, "showWalletSwitcher")
           ? HomePageWalletSwitcher()
           : null,
@@ -286,6 +300,15 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             : SizedBox.shrink(),
                         // Sync is manual: keep it one tap away
                         if (!useSmallBanner) Spacer(),
+                        Tooltip(
+                          message: "AI Assistant",
+                          child: IconButton(
+                            padding: EdgeInsetsDirectional.all(15),
+                            onPressed: () =>
+                                pushRoute(context, AiAssistantPage()),
+                            icon: Icon(Icons.auto_awesome_rounded),
+                          ),
+                        ),
                         HomeSyncButton(),
                         Tooltip(
                           message: "edit-home".tr(),

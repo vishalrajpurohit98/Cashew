@@ -17,8 +17,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-// Settings > Mutual funds: your funds, what they're worth today and your
-// gain, with prices (NAV) from AMFI via mfapi.in.
+// Settings > Investments: your mutual funds and stocks, what they're worth
+// today and your gain. Fund prices (NAV) from AMFI via mfapi.in, share
+// prices from Yahoo Finance.
 
 IconData _icon(IconData outlined, IconData rounded) =>
     appStateSettings["outlinedIcons"] ? outlined : rounded;
@@ -83,6 +84,63 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
     }
   }
 
+  Future<void> addStock() async {
+    TextEditingController symbol = TextEditingController();
+    String? picked = await openBottomSheet(
+      context,
+      popupWithKeyboard: true,
+      PopupFramework(
+        title: "Add a stock",
+        subtitle:
+            "Its NSE symbol, e.g. RELIANCE, TCS, HDFCBANK. For BSE add .BO (500325.BO); for US shares add .US (AAPL.US).",
+        child: Column(
+          children: [
+            TextField(
+              controller: symbol,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                hintText: "Symbol",
+                prefixIcon: Icon(Icons.show_chart_rounded),
+                filled: true,
+                fillColor: getColor(context, "canvasContainer"),
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none),
+              ),
+              onSubmitted: (text) => Navigator.of(context).pop(text),
+            ),
+            SizedBox(height: 12),
+            Button(
+              label: "Next",
+              expandedLayout: true,
+              onTap: () => Navigator.of(context).pop(symbol.text),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked.trim().isEmpty || !mounted) return;
+    String ticker = normalizeStockSymbol(picked);
+    FundHolding holding = FundHolding(
+      code: newStockCode(holdings),
+      name: ticker.endsWith(".NS")
+          ? ticker.substring(0, ticker.length - 3)
+          : ticker.endsWith(".BO")
+              ? ticker.substring(0, ticker.length - 3) + " (BSE)"
+              : ticker,
+      units: 0,
+      invested: 0,
+      symbol: ticker,
+    );
+    bool saved = await editHolding(holding, isNew: true);
+    if (saved) {
+      holdings.add(holding);
+      await save();
+      refresh();
+    }
+  }
+
   /// Units, amount invested and SIP for a fund; returns true if saved
   Future<bool> editHolding(FundHolding holding, {bool isNew = false}) async {
     TextEditingController units = TextEditingController(
@@ -114,7 +172,9 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
             TextField(
               controller: units,
               keyboardType: TextInputType.numberWithOptions(decimal: true),
-              decoration: field("Units", "From your statement or app"),
+              decoration: holding.isStock
+                  ? field("Shares", "How many you hold")
+                  : field("Units", "From your statement or app"),
             ),
             SizedBox(height: 10),
             TextField(
@@ -122,17 +182,18 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
               keyboardType: TextInputType.numberWithOptions(decimal: true),
               decoration: field("Amount invested", "Total put in so far"),
             ),
-            SizedBox(height: 10),
-            TextField(
-              controller: sip,
-              keyboardType: TextInputType.numberWithOptions(decimal: true),
-              decoration: field("Monthly SIP (optional)", "e.g. 5000"),
-            ),
+            if (!holding.isStock) SizedBox(height: 10),
+            if (!holding.isStock)
+              TextField(
+                controller: sip,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                decoration: field("Monthly SIP (optional)", "e.g. 5000"),
+              ),
             SizedBox(height: 10),
             TextField(
               controller: nav,
               keyboardType: TextInputType.numberWithOptions(decimal: true),
-              decoration: field("Price (NAV)",
+              decoration: field(holding.isStock ? "Share price" : "Price (NAV)",
                   "Filled in automatically; type it if it doesn't load"),
             ),
             SizedBox(height: 14),
@@ -144,7 +205,8 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
                       holdings.remove(holding);
                       Navigator.of(context).pop(true);
                     },
-                    child: Text("Remove fund"),
+                    child:
+                        Text(holding.isStock ? "Remove stock" : "Remove fund"),
                   ),
                 Spacer(),
                 Button(
@@ -204,7 +266,7 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
     String money(double value) => convertToMoney(allWallets, value);
     return PageFramework(
       dragDownToDismiss: true,
-      title: "Mutual funds",
+      title: "Investments",
       actions: [
         IconButton(
           tooltip: "Update prices",
@@ -259,22 +321,42 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
           ),
         ),
         SizedBox(height: 8),
-        for (FundHolding holding in holdings) _fundRow(context, holding, money),
+        if (holdings.any((h) => !h.isStock)) _heading(context, "Mutual funds"),
+        for (FundHolding holding in holdings)
+          if (!holding.isStock) _fundRow(context, holding, money),
+        if (holdings.any((h) => h.isStock)) _heading(context, "Stocks"),
+        for (FundHolding holding in holdings)
+          if (holding.isStock) _fundRow(context, holding, money),
         Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 14, 6),
-          child: Button(
-            label: "Add a fund",
-            icon: _icon(Icons.add_outlined, Icons.add_rounded),
-            expandedLayout: true,
-            onTap: addFund,
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Button(
+                  label: "Add a fund",
+                  icon: _icon(Icons.add_outlined, Icons.add_rounded),
+                  expandedLayout: true,
+                  onTap: addFund,
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Button(
+                  label: "Add a stock",
+                  icon: Icons.show_chart_rounded,
+                  expandedLayout: true,
+                  onTap: addStock,
+                ),
+              ),
+            ],
           ),
         ),
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(18, 6, 18, 30),
           child: TextFont(
-            text: "Prices are the latest NAV published by AMFI (through mfapi.in), usually from the previous working day. " +
+            text: "Fund prices are the latest NAV published by AMFI (through mfapi.in), usually from the previous working day. Share prices come from Yahoo Finance and can be about 15 minutes late. " +
                 (kIsWeb
-                    ? "In the browser live prices can't load (the price service only allows apps), so the phone app updates them; here you can tap a fund to type its price. "
+                    ? "In the browser live prices can't load (the price services only allow apps), so the phone app updates them; here you can tap a holding to type its price. "
                     : "") +
                 "Values are estimates for tracking, not advice.",
             fontSize: 12,
@@ -285,6 +367,16 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
       ],
     );
   }
+
+  Widget _heading(BuildContext context, String text) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 20, 4),
+        child: TextFont(
+          text: text,
+          fontSize: 14,
+          fontWeight: FontWeight.bold,
+          textColor: Theme.of(context).colorScheme.primary,
+        ),
+      );
 
   Widget _fundRow(BuildContext context, FundHolding holding,
       String Function(double) money) {
@@ -318,10 +410,10 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
                   Expanded(
                     child: TextFont(
                       text: _number(holding.units, decimals: 3) +
-                          " units" +
+                          (holding.isStock ? " shares" : " units") +
                           (price == null
                               ? " · tap to enter the price"
-                              : " · NAV " +
+                              : (holding.isStock ? " · price " : " · NAV ") +
                                   _number(price.nav, decimals: 4) +
                                   " (" +
                                   price.date +

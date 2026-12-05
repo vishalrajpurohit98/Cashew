@@ -74,6 +74,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "enableGreetingMessage": true,
     "homePageOrder": [
       "summary",
+      "askAi",
       "wallets",
       "walletsList",
       "budgets",
@@ -86,10 +87,14 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
       "spendingGraph",
       "pieChart",
       "heatMap",
+      "investments",
+      "taxSaver",
+      "billSplitter",
       "transactionsList",
     ],
     "homePageOrderFullScreen": [
       "summary",
+      "askAi",
       "wallets",
       "walletsList",
       "budgets",
@@ -103,6 +108,9 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
       "spendingGraph",
       "pieChart",
       "heatMap",
+      "investments",
+      "taxSaver",
+      "billSplitter",
       "ORDER:RIGHT",
       "transactionsList",
     ],
@@ -264,6 +272,15 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     // Monthly spending limit for the home summary card (null = not set)
     "monthlySpendingLimit": null,
     "showHomeSummary": true,
+    // Optional Home cards (Edit Home)
+    "showAskAi": true,
+    "showAskAiFullScreen": true,
+    "showInvestments": false,
+    "showInvestmentsFullScreen": false,
+    "showTaxSaver": false,
+    "showTaxSaverFullScreen": false,
+    "showBillSplitter": false,
+    "showBillSplitterFullScreen": false,
     // The + button opens the quick add sheet (false: the full add page)
     "quickAddFromPlus": true,
     "showHomeSummaryFullScreen": true,

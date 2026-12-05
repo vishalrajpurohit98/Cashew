@@ -199,6 +199,42 @@ class _EditHomePageState extends State<EditHomePage> {
               );
             },
           ),
+          "askAi": EditHomePageItem(
+            icon: Icons.auto_awesome_rounded,
+            name: "Ask AI bar",
+            isEnabled: isHomeScreenSectionEnabled(context, "showAskAi"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showAskAi", value);
+            },
+            onTap: null,
+          ),
+          "investments": EditHomePageItem(
+            icon: Icons.trending_up_rounded,
+            name: "Investments (funds and stocks)",
+            isEnabled: isHomeScreenSectionEnabled(context, "showInvestments"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showInvestments", value);
+            },
+            onTap: null,
+          ),
+          "taxSaver": EditHomePageItem(
+            icon: Icons.receipt_long_rounded,
+            name: "Tax saver",
+            isEnabled: isHomeScreenSectionEnabled(context, "showTaxSaver"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showTaxSaver", value);
+            },
+            onTap: null,
+          ),
+          "billSplitter": EditHomePageItem(
+            icon: Icons.call_split_rounded,
+            name: "Bill splitter",
+            isEnabled: isHomeScreenSectionEnabled(context, "showBillSplitter"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showBillSplitter", value);
+            },
+            onTap: null,
+          ),
           "summary": EditHomePageItem(
             icon: appStateSettings["outlinedIcons"]
                 ? Icons.donut_large_outlined
