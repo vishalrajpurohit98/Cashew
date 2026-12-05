@@ -3,6 +3,8 @@
   <uses-permission android:name="android.permission.INTERNET"/>
   <!-- Voice input for the AI assistant -->
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <!-- Read bank SMS to offer them as transactions (Settings > Auto-capture payments) -->
+  <uses-permission android:name="android.permission.READ_SMS"/>
   <uses-permission android:name="android.permission.BLUETOOTH"/>
   <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -96,7 +98,8 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-        <service android:label="notifications" android:name="notification.listener.service.NotificationListener"
+        <!-- Payment capture from UPI and bank app notifications -->
+        <service android:label="Kharcha payment capture" android:name="com.budget.tracker_app.PaymentCaptureService"
           android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

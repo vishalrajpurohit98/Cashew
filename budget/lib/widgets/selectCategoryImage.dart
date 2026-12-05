@@ -13,6 +13,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
+import 'package:budget/struct/materialCategoryIcons.dart';
 import 'package:flutter/services.dart' hide TextInput;
 
 // Future<List<String>> getCategoryImages() async {
@@ -422,10 +423,22 @@ class ImageIcon extends StatelessWidget {
         borderRadius: 500,
         child: Padding(
           padding: EdgeInsetsDirectional.all(sizePadding),
-          child: Image(
-            image: AssetImage(iconPath ?? ""),
-            width: size,
-          ),
+          child: useMaterialCategoryIcons &&
+                  materialIconFor((iconPath ?? "")
+                          .replaceFirst("assets/categories/", "")) !=
+                      null
+              ? Icon(
+                  materialIconFor(
+                      (iconPath ?? "").replaceFirst("assets/categories/", "")),
+                  size: size * 0.8,
+                  weight: 500,
+                  color:
+                      Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+                )
+              : Image(
+                  image: AssetImage(iconPath ?? ""),
+                  width: size,
+                ),
         ),
       ),
     );

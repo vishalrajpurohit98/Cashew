@@ -51,8 +51,7 @@ class TransactionEntryTag extends StatelessWidget {
         child: LayoutBuilder(builder: (context, constraints) {
           double maxWidth = constraints.maxWidth;
           List<bool> tagsToShow = [
-            appStateSettings["showAccountLabelTagInTransactionEntry"] ==
-                    true &&
+            appStateSettings["showAccountLabelTagInTransactionEntry"] == true &&
                 // Only worth showing when there is more than one account
                 Provider.of<AllWallets>(context).list.length > 1, //0
             transaction.subCategoryFk != null, //1
@@ -287,7 +286,8 @@ class TransactionTag extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget tagWidget = Container(
       decoration: BoxDecoration(
-        color: color.withOpacity(progress != null ? 0.15 : 0.25),
+        // Kept soft so the amount stays the strongest thing on the row
+        color: color.withOpacity(progress != null ? 0.12 : 0.16),
         borderRadius: BorderRadiusDirectional.circular(6),
       ),
       padding: padding,
@@ -298,8 +298,9 @@ class TransactionTag extends StatelessWidget {
           Flexible(
             child: TextFont(
               text: name,
-              fontSize: 11.5,
-              textColor: getColor(context, "black").withOpacity(0.7),
+              fontSize: 11,
+              textColor: getColor(context, "black")
+                  .withOpacity(contrastLevel() == "standard" ? 0.6 : 0.8),
               maxLines:
                   appStateSettings["fadeTransactionNameOverflows"] == false
                       ? null

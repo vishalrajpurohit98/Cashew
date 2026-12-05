@@ -255,8 +255,8 @@ class TransactionsListPageState extends State<TransactionsListPage>
                                 searchFilters: searchFilters,
                                 renderType: appStateSettings["appAnimations"] !=
                                         AppAnimations.all.index
-                                    ? TransactionEntriesRenderType
-                                        .sliversNotSticky
+                                    // Day headers stay pinned either way
+                                    ? TransactionEntriesRenderType.slivers
                                     : TransactionEntriesRenderType
                                         .implicitlyAnimatedSlivers,
                                 startDate,

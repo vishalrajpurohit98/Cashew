@@ -8,6 +8,11 @@ import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/pages/transactionsSearchPage.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/creditCards.dart';
+import 'package:budget/struct/periodSpending.dart';
+import 'package:budget/struct/paymentCapture/paymentCapture.dart';
+import 'package:budget/struct/paymentCapture/captureParser.dart';
+import 'package:budget/pages/detectedPaymentsPage.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
@@ -58,8 +63,51 @@ class HomePageSummary extends StatefulWidget {
 }
 
 class _HomePageSummaryState extends State<HomePageSummary> {
-  Stream<TotalWithCount?>? spentStream;
+  Stream<List<Transaction>>? spendStream;
+  Stream<List<TransactionCategory>>? categoryStream;
   Stream<List<Transaction>>? dueStream;
+  // Swipe between Today / This week / This month / This year
+  SpendPeriod period = SpendPeriod.month;
+  final PageController pager =
+      PageController(initialPage: SpendPeriod.month.index);
+
+  @override
+  void dispose() {
+    pager.dispose();
+    super.dispose();
+  }
+
+  int firstDayOfWeek(BuildContext context) =>
+      appStateSettings["firstDayOfWeek"] == -1
+          ? MaterialLocalizations.of(context).firstDayOfWeekIndex
+          : (int.tryParse(appStateSettings["firstDayOfWeek"].toString()) ??
+              MaterialLocalizations.of(context).firstDayOfWeekIndex);
+
+  DateTimeRange rangeOf(BuildContext context, SpendPeriod period) {
+    var range = periodRange(period, DateTime.now(), firstDayOfWeek(context));
+    return DateTimeRange(
+      start: range.start,
+      end: DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59),
+    );
+  }
+
+  /// Spending (expenses, not loans or transfers) in the main currency
+  List<SpendItem> spendItems(
+      AllWallets allWallets, List<Transaction> transactions) {
+    return [
+      for (Transaction t in transactions)
+        if (t.objectiveLoanFk == null &&
+            t.type != TransactionSpecialType.credit &&
+            t.type != TransactionSpecialType.debt)
+          SpendItem(
+            date: t.dateCreated,
+            amount: t.amount.abs() *
+                amountRatioToPrimaryCurrencyGivenPk(allWallets, t.walletFk),
+            categoryPk: t.categoryFk,
+          )
+    ];
+  }
+
   AllWallets? streamWallets;
   int? streamMonth;
 
@@ -76,12 +124,20 @@ class _HomePageSummaryState extends State<HomePageSummary> {
     if (identical(streamWallets, allWallets) && streamMonth == month) return;
     streamWallets = allWallets;
     streamMonth = month;
-    spentStream = database.watchTotalWithCountOfWallet(
-      isIncome: false,
-      allWallets: allWallets,
-      forcedDateTimeRange: thisMonth(),
-      onlyIncomeAndExpense: true,
-    );
+    DateTime now = DateTime.now();
+    // From the earliest of this year and this week (a week can start in
+    // the previous year)
+    DateTime from = DateTime(now.year, 1, 1);
+    DateTime weekStart = DateTime(now.year, now.month, now.day - 7);
+    if (weekStart.isBefore(from)) from = weekStart;
+    spendStream = (database.select(database.transactions)
+          ..where((t) =>
+              t.paid.equals(true) &
+              t.income.equals(false) &
+              t.categoryFk.equals("0").not() &
+              t.dateCreated.isBiggerOrEqualValue(from)))
+        .watch();
+    categoryStream = database.watchAllCategories();
     dueStream = database.watchAllOverdueUpcomingTransactions(null);
   }
 
@@ -140,7 +196,7 @@ class _HomePageSummaryState extends State<HomePageSummary> {
               context,
               TransactionsSearchPage(
                 initialFilters: SearchFilters().copyWith(
-                  dateTimeRange: thisMonth(),
+                  dateTimeRange: rangeOf(context, period),
                   expenseIncome: [ExpenseIncome.expense],
                 ),
               ),
@@ -150,10 +206,39 @@ class _HomePageSummaryState extends State<HomePageSummary> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  StreamBuilder<TotalWithCount?>(
-                    stream: spentStream,
-                    builder: (context, snapshot) => _spentRow(
-                        context, allWallets, (snapshot.data?.total ?? 0).abs()),
+                  StreamBuilder<List<Transaction>>(
+                    stream: spendStream,
+                    builder: (context, snapshot) =>
+                        StreamBuilder<List<TransactionCategory>>(
+                      stream: categoryStream,
+                      builder: (context, categorySnapshot) => _periods(
+                        context,
+                        allWallets,
+                        spendItems(allWallets, snapshot.data ?? []),
+                        {
+                          for (TransactionCategory c
+                              in categorySnapshot.data ?? [])
+                            c.categoryPk: c
+                        },
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<List<DetectedPayment>>(
+                    valueListenable: pendingPayments,
+                    builder: (context, found, _) => found.isEmpty
+                        ? SizedBox.shrink()
+                        : _DueRow(
+                            icon: _icon(Icons.sms_outlined, Icons.sms_rounded),
+                            title: found.length.toString() +
+                                (found.length == 1
+                                    ? " payment found"
+                                    : " payments found"),
+                            detail:
+                                "From bank SMS and UPI apps · tap to review",
+                            urgent: false,
+                            onTap: () =>
+                                pushRoute(context, DetectedPaymentsPage()),
+                          ),
                   ),
                   for (TransactionWallet card in cards)
                     _CardDueLine(key: ValueKey(card.walletPk), card: card),
@@ -183,6 +268,246 @@ class _HomePageSummaryState extends State<HomePageSummary> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _periods(BuildContext context, AllWallets allWallets,
+      List<SpendItem> items, Map<String, TransactionCategory> categories) {
+    DateTime now = DateTime.now();
+    int weekStart = firstDayOfWeek(context);
+    Map<SpendPeriod, PeriodSpending> totals = {
+      for (SpendPeriod p in SpendPeriod.values)
+        p: summarisePeriod(items, p, now, firstDayOfWeek: weekStart)
+    };
+    PeriodSpending current = totals[period]!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _periodChips(context),
+        SizedBox(height: 10),
+        SizedBox(
+          // Fits the month page's two-line note under the amount
+          height: 84,
+          child: PageView(
+            controller: pager,
+            onPageChanged: (index) =>
+                setState(() => period = SpendPeriod.values[index]),
+            children: [
+              for (SpendPeriod p in SpendPeriod.values)
+                p == SpendPeriod.month
+                    ? _spentRow(context, allWallets, totals[p]!.total)
+                    : _periodRow(context, allWallets, p, totals[p]!),
+            ],
+          ),
+        ),
+        AnimatedSwitcher(
+          duration: Duration(milliseconds: 250),
+          child: current.slices.isEmpty
+              ? SizedBox(key: ValueKey("none-" + period.name), height: 4)
+              : _categoryStrip(context, allWallets, current, categories,
+                  key: ValueKey(period.name)),
+        ),
+      ],
+    );
+  }
+
+  Widget _periodChips(BuildContext context) {
+    ColorScheme scheme = Theme.of(context).colorScheme;
+    const List<String> short = ["Today", "Week", "Month", "Year"];
+    return Row(
+      children: [
+        for (SpendPeriod p in SpendPeriod.values)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 6),
+            child: Tappable(
+              color:
+                  p == period ? scheme.secondaryContainer : Colors.transparent,
+              borderRadius: 100,
+              onTap: () {
+                setState(() => period = p);
+                pager.animateToPage(p.index,
+                    duration: Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic);
+              },
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 11, vertical: 5),
+                child: TextFont(
+                  text: short[p.index],
+                  fontSize: 13,
+                  fontWeight: p == period ? FontWeight.bold : FontWeight.normal,
+                  textColor: p == period
+                      ? scheme.onSecondaryContainer
+                      : softTextColor(context),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _periodRow(BuildContext context, AllWallets allWallets, SpendPeriod p,
+      PeriodSpending spending) {
+    String detail = spending.count == 0
+        ? "No spending yet"
+        : spending.count.toString() +
+            (spending.count == 1 ? " payment" : " payments") +
+            (p == SpendPeriod.today
+                ? ""
+                : " · about " +
+                    convertToMoney(allWallets, spending.perDay) +
+                    " a day");
+    return Row(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          margin: const EdgeInsetsDirectional.only(end: 14, start: 3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Theme.of(context).colorScheme.secondaryContainer,
+          ),
+          child: Icon(
+            p == SpendPeriod.today
+                ? _icon(Icons.today_outlined, Icons.today_rounded)
+                : p == SpendPeriod.week
+                    ? _icon(Icons.date_range_outlined, Icons.date_range_rounded)
+                    : _icon(Icons.calendar_month_outlined,
+                        Icons.calendar_month_rounded),
+            color: Theme.of(context).colorScheme.onSecondaryContainer,
+          ),
+        ),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextFont(
+                text: "Spent " + periodLabel(p).toLowerCase(),
+                fontSize: 13.5,
+                textColor: softTextColor(context),
+              ),
+              TextFont(
+                text: convertToMoney(allWallets, spending.total),
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
+                maxLines: 1,
+                autoSizeText: true,
+                minFontSize: 16,
+              ),
+              TextFont(
+                text: detail,
+                fontSize: 12.5,
+                maxLines: 1,
+                textColor: softTextColor(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A thin bar split by category; tap a colour (or its name) to see those
+  /// payments
+  Widget _categoryStrip(BuildContext context, AllWallets allWallets,
+      PeriodSpending spending, Map<String, TransactionCategory> categories,
+      {Key? key}) {
+    Color colourOf(CategorySlice slice) {
+      TransactionCategory? category =
+          slice.categoryPk == null ? null : categories[slice.categoryPk];
+      if (category == null) return softTextColor(context).withOpacity(0.45);
+      return HexColor(category.colour,
+          defaultColor: Theme.of(context).colorScheme.primary);
+    }
+
+    String nameOf(CategorySlice slice) => slice.categoryPk == null
+        ? "Others"
+        : (categories[slice.categoryPk]?.name ?? "Other");
+
+    void open(CategorySlice slice) {
+      pushRoute(
+        context,
+        TransactionsSearchPage(
+          initialFilters: SearchFilters().copyWith(
+            dateTimeRange: rangeOf(context, period),
+            expenseIncome: [ExpenseIncome.expense],
+            categoryPks: slice.categoryPk == null ? [] : [slice.categoryPk!],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      key: key,
+      padding: const EdgeInsetsDirectional.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(100),
+            child: SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  for (int i = 0; i < spending.slices.length; i++)
+                    Expanded(
+                      flex: max(1, (spending.slices[i].share * 1000).round()),
+                      child: GestureDetector(
+                        onTap: () => open(spending.slices[i]),
+                        child: Container(
+                          margin: EdgeInsetsDirectional.only(
+                              end: i == spending.slices.length - 1 ? 0 : 2),
+                          color: colourOf(spending.slices[i]),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (CategorySlice slice in spending.slices.take(4))
+                Tappable(
+                  color: Colors.transparent,
+                  borderRadius: 100,
+                  onTap: () => open(slice),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 4, vertical: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colourOf(slice),
+                          ),
+                        ),
+                        SizedBox(width: 5),
+                        TextFont(
+                          text: nameOf(slice) +
+                              " " +
+                              (slice.share * 100).round().toString() +
+                              "%",
+                          fontSize: 12,
+                          textColor: softTextColor(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -321,9 +646,8 @@ class _DueRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color accent = urgent
-        ? getColor(context, "unPaidOverdue")
-        : softTextColor(context);
+    Color accent =
+        urgent ? getColor(context, "unPaidOverdue") : softTextColor(context);
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 10),
       child: Tappable(

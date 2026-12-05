@@ -7,6 +7,7 @@ import 'package:budget/struct/aiAssistant/aiClient.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/aiAssistant/aiTransactionParser.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/transactionEntry/transactionEntry.dart';
 
@@ -176,6 +177,21 @@ Future<AiResolvedTransaction> resolveDraft(
           await database.getCategoryInstanceOrNull(learned.mainCategoryPk!);
     } else {
       category = learned;
+    }
+  }
+
+  // Auto-category rules ("Zomato" -> Dining) beat the AI's own guess
+  if (category == null && draft.title.trim() != "") {
+    String? rulePk = await categoryFromRules(draft.title);
+    TransactionCategory? ruled = rulePk == null
+        ? null
+        : await database.getCategoryInstanceOrNull(rulePk);
+    if (ruled?.mainCategoryPk != null) {
+      subcategory = ruled;
+      category =
+          await database.getCategoryInstanceOrNull(ruled!.mainCategoryPk!);
+    } else if (ruled != null) {
+      category = ruled;
     }
   }
 

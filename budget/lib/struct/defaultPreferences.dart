@@ -221,6 +221,23 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "increaseTextContrast": false,
     // "standard", "medium" or "high" (null: follow increaseTextContrast)
     "contrastLevel": null,
+    // Category icons: "material" (Google Material Symbols) or "classic"
+    "categoryIconStyle": "material",
+    // Credit card limit warnings at 80/90/100% (last level warned per card)
+    "cardLimitAlertsEnabled": true,
+    // Payment capture from bank SMS / UPI app notifications (Android)
+    "captureSms": false,
+    "captureNotifications": false,
+    "captureAccountMap": "{}",
+    // Your UPI ID for WhatsApp payment reminders
+    "myUpiId": "",
+    // Saved tax-saving and mutual fund data
+    "taxSections": "{}",
+    "mutualFunds": "[]",
+    "mutualFundPrices": "{}",
+    "cardLimitAlerts": "{}",
+    // One-time switch-on of wallpaper colours (see settings.dart)
+    "wallpaperColoursApplied": false,
     "customNumberFormat": false,
     "numberFormatDelimiter": ",",
     "numberFormatDecimal": ".",

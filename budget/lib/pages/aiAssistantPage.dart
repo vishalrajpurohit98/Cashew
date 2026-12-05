@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
+import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/aiAssistantSettingsPage.dart';
@@ -67,10 +68,14 @@ const List<String> _askSuggestions = [
 ];
 
 class AiAssistantPage extends StatefulWidget {
-  const AiAssistantPage({this.startListening = false, super.key});
+  const AiAssistantPage(
+      {this.startListening = false, this.initialMessage, super.key});
 
   /// Start voice input straight away (home screen widget or shortcut)
   final bool startListening;
+
+  /// A question to send as soon as the page opens (Ask AI on a transaction)
+  final String? initialMessage;
 
   @override
   State<AiAssistantPage> createState() => _AiAssistantPageState();
@@ -102,6 +107,11 @@ class _AiAssistantPageState extends State<AiAssistantPage>
     if (widget.startListening) {
       Future.delayed(Duration(milliseconds: 500), () {
         if (mounted && AiSettings.isConfigured) _listen();
+      });
+    }
+    if (widget.initialMessage != null) {
+      Future.delayed(Duration(milliseconds: 350), () {
+        if (mounted) _send(widget.initialMessage!);
       });
     }
   }
@@ -1943,4 +1953,110 @@ class _CategoryPickerState extends State<_CategoryPicker> {
       ],
     );
   }
+}
+
+/// Long-press a transaction > Ask AI: pick a ready-made question about it
+/// (or type one), then the assistant opens and answers it
+Future<void> askAiAboutTransaction(
+    BuildContext context, String transactionPk) async {
+  Transaction transaction;
+  try {
+    transaction = await database.getTransactionFromPk(transactionPk);
+  } catch (_) {
+    return;
+  }
+  TransactionCategory? category;
+  try {
+    category = await database.getCategoryInstance(transaction.categoryFk);
+  } catch (_) {}
+  String subject = transaction.name.trim() != ""
+      ? transaction.name.trim()
+      : (category?.name ?? "this");
+  bool income = transaction.income;
+  List<String> questions = [
+    "How often do I " +
+        (income ? "get money from " : "spend on ") +
+        subject +
+        "?",
+    "How much did I " +
+        (income ? "get from " : "spend on ") +
+        subject +
+        " this month?",
+    "Show all my payments for " + subject + " in the last 3 months",
+    if (category != null && category.name != subject)
+      "How much did I spend on " + category.name + " this month?",
+  ];
+  if (!context.mounted) return;
+  TextEditingController custom = TextEditingController();
+  String? chosen = await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "Ask AI",
+      subtitle: subject,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (String question in questions)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 8),
+              child: Tappable(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                borderRadius: 14,
+                onTap: () => Navigator.of(context).pop(question),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: TextFont(
+                          text: question,
+                          fontSize: 15,
+                          maxLines: 3,
+                          textColor: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(height: 4),
+          TextField(
+            controller: custom,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (text) {
+              if (text.trim() != "") Navigator.of(context).pop(text.trim());
+            },
+            decoration: InputDecoration(
+              hintText: "Or ask your own question about " + subject,
+              filled: true,
+              fillColor: getColor(context, "canvasContainer"),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(Icons.arrow_upward_rounded),
+                onPressed: () {
+                  if (custom.text.trim() != "")
+                    Navigator.of(context).pop(custom.text.trim());
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (chosen == null || !context.mounted) return;
+  pushRoute(context, AiAssistantPage(initialMessage: chosen));
 }

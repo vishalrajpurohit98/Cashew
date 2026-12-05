@@ -45,6 +45,8 @@ import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/categoryIcon.dart';
 import 'package:budget/widgets/fab.dart';
 import 'package:budget/widgets/quickAddSheet.dart';
+import 'package:budget/struct/creditCardAlerts.dart';
+import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/iconButtonScaled.dart';
 import 'package:budget/widgets/importDB.dart';
@@ -467,6 +469,9 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       // No automatic sync after changes: sync is manual only in this build.
       // Changes are tracked so the app can remind you to sync.
       startTrackingSyncPending();
+      startCardLimitAlerts();
+      startPaymentCapture();
+      Future.delayed(Duration(seconds: 6), checkCardLimits);
 
       if (kIsWeb) {
         // On web, disable the browser's context menu since this example uses a custom
@@ -1170,16 +1175,23 @@ class FadeIndexedStackState extends State<FadeIndexedStack>
 
   @override
   Widget build(BuildContext context) {
+    // Tab change: fade in with a slight upward slide
+    Animation<double> eased =
+        CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
     return FadeTransition(
-      opacity: _controller,
-      child: LazyIndexedStack(
-        index: (widget.index >= 0 && widget.index < widget.children.length)
-            ? widget.index
-            : 0,
-        alignment: widget.alignment,
-        textDirection: widget.textDirection,
-        sizing: widget.sizing,
-        children: widget.children,
+      opacity: eased,
+      child: SlideTransition(
+        position:
+            Tween(begin: Offset(0, 0.015), end: Offset.zero).animate(eased),
+        child: LazyIndexedStack(
+          index: (widget.index >= 0 && widget.index < widget.children.length)
+              ? widget.index
+              : 0,
+          alignment: widget.alignment,
+          textDirection: widget.textDirection,
+          sizing: widget.sizing,
+          children: widget.children,
+        ),
       ),
     );
   }

@@ -29,6 +29,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/widgets/whatsappReminder.dart';
 import 'package:budget/colors.dart';
 import 'package:provider/provider.dart';
 import 'package:budget/widgets/countNumber.dart';
@@ -212,6 +213,33 @@ class _ObjectivePageContentState extends State<_ObjectivePageContent> {
             ),
             expandedHeight: 56,
             actions: [
+              // Loans where someone owes you: remind them on WhatsApp
+              if (widget.objective.type == ObjectiveType.loan)
+                WatchTotalAndAmountOfObjective(
+                  objective: widget.objective,
+                  builder: (objectiveAmount, totalAmount, percentage) {
+                    double owed = getIsDifferenceOnlyLoan(widget.objective)
+                        ? -getDifferenceOfLoan(
+                            widget.objective, totalAmount, objectiveAmount)
+                        : (widget.objective.income
+                            ? objectiveAmount - totalAmount
+                            : 0);
+                    if (owed <= 0.009) return SizedBox.shrink();
+                    return IconButton(
+                      tooltip: "Remind on WhatsApp",
+                      icon: Icon(appStateSettings["outlinedIcons"]
+                          ? Icons.chat_outlined
+                          : Icons.chat_rounded),
+                      onPressed: () => openWhatsAppReminder(
+                        context,
+                        name: widget.objective.name,
+                        amount: convertToMoney(
+                            Provider.of<AllWallets>(context, listen: false),
+                            owed),
+                      ),
+                    );
+                  },
+                ),
               CustomPopupMenuButton(
                 showButtons: enableDoubleColumn(context),
                 keepOutFirst: true,

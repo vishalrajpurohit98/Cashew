@@ -103,6 +103,20 @@ Your key stays on the phone and is not synced. What you type or say, and your ca
 - **Credit card page:** the card shows what's available, then the current bill (with a due countdown) and the next bill so far, side by side.
 - Transactions show which account they're from when you have more than one, and the phone gives a short buzz on save and delete (turn off under **Settings → Vibrate on save and delete**).
 
+### 7. New in this update
+
+- **Look:** category icons use Google Material symbols in soft coloured circles (switch back under **Settings → Icon style → Classic**). On Android 12+ the app takes its colours from your wallpaper (turn off under **Settings → Material You**). Amounts are bolder and account tags softer; pages slide and fade more smoothly.
+- **Home card:** tap **Today / Week / Month / Year** (or swipe) to change the period. The coloured strip splits spending by category; tap a colour or name to see those payments.
+- **Transactions:** each day's total stays pinned at the top while you scroll that day.
+- **Amount pad:** use ÷ × − + to add up, e.g. 250 + 80.
+- **Ask AI:** long-press a transaction → ⋮ → **Ask AI**, pick a question or type your own.
+- **Card limit warning:** a notification when a credit card passes 80%, 90% and 100% of its limit (in the browser, a message in the app).
+- **Auto-capture payments (Android):** **Settings → Auto-capture payments**. Turn on **Bank SMS** (allow SMS access) and/or **UPI app notifications** (turn on "Kharcha payment capture" in the list that opens). Payments from Kotak, HDFC, SBI, ICICI, Axis and other bank SMS, and from Google Pay, PhonePe, Paytm, BHIM, CRED and bank apps, appear on the Home card as "payments found" for you to add or dismiss. Nothing is sent anywhere. If Android says it's a *restricted setting*, open Android Settings → Apps → Kharcha → ⋮ → **Allow restricted settings** first.
+- **Auto-category rules:** **Settings → Auto-category rules** (the app's saved titles): "Zomato" → Dining. They're used for captured payments, quick add (typing a title picks the category) and the AI. When adding a captured payment you can tick "Always use … for …" to save a rule.
+- **Split with friends:** **Settings → Bill Splitter** splits a bill; each person's share is tracked under **Loans**. Open a loan where someone owes you and tap the chat icon to **remind them on WhatsApp** (optionally with your UPI ID).
+- **Tax saver:** **Settings → Tax saver** shows how much of each limit you've used this tax year: Section 123 (was 80C, ₹1.5 lakh), Section 124 (was 80CCD(1B), NPS ₹50,000) and Section 126 (was 80D, health insurance). Choose which categories count, or add #80C / #80D / #NPS to a transaction's note. These deductions only apply under the old tax regime.
+- **Mutual funds:** **Settings → Mutual funds**: search a fund, enter units and amount invested (and monthly SIP). The phone app updates prices (NAV) from AMFI via mfapi.in; in the browser, prices can't load, so type the NAV when editing a fund. **Log SIP** adds an instalment at the current price.
+
 ## B. Build it on GitHub (optional)
 
 GitHub builds a new APK every time the code changes. Nothing about Firebase goes on GitHub.

@@ -25,6 +25,9 @@ import 'package:budget/widgets/exportCSV.dart';
 import 'package:budget/pages/autoTransactionsPageEmail.dart';
 import 'package:budget/pages/activityPage.dart';
 import 'package:budget/pages/editAssociatedTitlesPage.dart';
+import 'package:budget/pages/detectedPaymentsPage.dart';
+import 'package:budget/pages/taxHelperPage.dart';
+import 'package:budget/pages/mutualFundsPage.dart';
 import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
@@ -525,6 +528,22 @@ class SettingsPageContent extends StatelessWidget {
               ),
         ThemeSettingsDropdown(),
         IncreaseTextContrastSetting(),
+        SettingsContainerDropdown(
+          title: "Icon style",
+          description: "Category icons",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.category_outlined
+              : Icons.category_rounded,
+          initial: appStateSettings["categoryIconStyle"] == "classic"
+              ? "classic"
+              : "material",
+          items: ["material", "classic"],
+          onChanged: (value) async {
+            await updateSettings("categoryIconStyle", value,
+                updateGlobalState: true);
+          },
+          getLabel: (item) => item == "classic" ? "Classic" : "Material",
+        ),
 
         // EnterName(),
         SettingsHeader(title: "preferences".tr()),
@@ -610,11 +629,44 @@ class SettingsPageContent extends StatelessWidget {
             : SizedBox.shrink(),
 
         SettingsContainerOpenPage(
+          openPage: DetectedPaymentsPage(),
+          title: "Auto-capture payments",
+          description: "Bank SMS and UPI app notifications",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.sms_outlined
+              : Icons.sms_rounded,
+        ),
+        SettingsContainerOpenPage(
+          openPage: EditAssociatedTitlesPage(),
+          title: "Auto-category rules",
+          description: "Words like \"Zomato\" that pick a category",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.rule_outlined
+              : Icons.rule_rounded,
+        ),
+        SettingsContainerOpenPage(
           openPage: BillSplitter(),
           title: "bill-splitter".tr(),
+          description: "Split a bill; Loans then track who owes you",
           icon: appStateSettings["outlinedIcons"]
               ? Icons.summarize_outlined
               : Icons.summarize_rounded,
+        ),
+        SettingsContainerOpenPage(
+          openPage: TaxHelperPage(),
+          title: "Tax saver",
+          description: "Sections 123, 124, 126 (was 80C, 80CCD, 80D)",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.receipt_long_outlined
+              : Icons.receipt_long_rounded,
+        ),
+        SettingsContainerOpenPage(
+          openPage: MutualFundsPage(),
+          title: "Mutual funds",
+          description: "Your funds and SIPs at today's prices",
+          icon: appStateSettings["outlinedIcons"]
+              ? Icons.trending_up_outlined
+              : Icons.trending_up_rounded,
         ),
 
         SettingsContainerOpenPage(

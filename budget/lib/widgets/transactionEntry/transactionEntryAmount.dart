@@ -63,8 +63,8 @@ class TransactionEntryAmount extends StatelessWidget {
                         number,
                         finalNumber: count,
                       ),
-                      fontSize: 19 - (showOtherCurrency ? 1 : 0),
-                      fontWeight: FontWeight.bold,
+                      fontSize: 20 - (showOtherCurrency ? 1 : 0),
+                      fontWeight: FontWeight.w800,
                       textColor:
                           getTransactionAmountColor(context, transaction),
                     ),

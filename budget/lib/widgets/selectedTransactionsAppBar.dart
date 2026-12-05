@@ -26,6 +26,7 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:provider/provider.dart';
 import 'package:budget/widgets/countNumber.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
@@ -443,6 +444,20 @@ class SelectedTransactionsAppBarMenu extends StatelessWidget {
                           context,
                           duplicateForNow: true,
                         ),
+                      ),
+                    if (selectedTransactionPks.length == 1)
+                      DropdownItemMenu(
+                        id: "ask-ai",
+                        label: "Ask AI",
+                        icon: appStateSettings["outlinedIcons"]
+                            ? Icons.auto_awesome_outlined
+                            : Icons.auto_awesome_rounded,
+                        action: () async {
+                          String pk = selectedTransactionPks.first;
+                          globalSelectedID.value[pageID] = [];
+                          globalSelectedID.notifyListeners();
+                          await askAiAboutTransaction(context, pk);
+                        },
                       ),
                     DropdownItemMenu(
                       id: "edit",

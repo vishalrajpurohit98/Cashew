@@ -8,6 +8,7 @@ import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:flutter/material.dart';
+import 'package:budget/struct/materialCategoryIcons.dart';
 
 class CategoryIcon extends StatelessWidget {
   CategoryIcon({
@@ -133,32 +134,51 @@ class CategoryIcon extends StatelessWidget {
                   child: (category?.emojiIconName == null &&
                           category != null &&
                           category.iconName != null
-                      ? !appStateSettings["colorTintCategoryIcon"] ||
-                              !tintEnabled
-                          ? CacheCategoryIcon(
-                              iconName: category.iconName ?? "",
-                              size: size,
+                      ? useMaterialCategoryIcons &&
+                              materialIconFor(category.iconName) != null
+                          // Material style: a symbol in the category's colour
+                          ? Icon(
+                              materialIconFor(category.iconName),
+                              size: size * 0.92,
+                              weight: 500,
+                              color:
+                                  appStateSettings["colorTintCategoryIcon"] &&
+                                          tintEnabled
+                                      ? (tintColor ??
+                                          Theme.of(context).colorScheme.primary)
+                                      : categorySymbolColor(
+                                          context,
+                                          HexColor(category.colour,
+                                              defaultColor: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary)),
                             )
-                          : ColorFiltered(
-                              colorFilter: ColorFilter.mode(
-                                tintColor ??
-                                    Theme.of(context)
-                                        .colorScheme
-                                        .primary
-                                        .withOpacity(0.7),
-                                BlendMode.srcATop,
-                              ),
-                              child: ColorFiltered(
-                                colorFilter: greyScale,
-                                child: Opacity(
-                                  opacity: 1,
-                                  child: CacheCategoryIcon(
-                                    iconName: category.iconName ?? "",
-                                    size: size,
+                          : !appStateSettings["colorTintCategoryIcon"] ||
+                                  !tintEnabled
+                              ? CacheCategoryIcon(
+                                  iconName: category.iconName ?? "",
+                                  size: size,
+                                )
+                              : ColorFiltered(
+                                  colorFilter: ColorFilter.mode(
+                                    tintColor ??
+                                        Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withOpacity(0.7),
+                                    BlendMode.srcATop,
                                   ),
-                                ),
-                              ),
-                            )
+                                  child: ColorFiltered(
+                                    colorFilter: greyScale,
+                                    child: Opacity(
+                                      opacity: 1,
+                                      child: CacheCategoryIcon(
+                                        iconName: category.iconName ?? "",
+                                        size: size,
+                                      ),
+                                    ),
+                                  ),
+                                )
                       : Container()),
                 ),
               ),
@@ -226,10 +246,13 @@ class CacheCategoryIcon extends StatefulWidget {
   const CacheCategoryIcon({
     required this.iconName,
     required this.size,
+    this.color,
     super.key,
   });
   final String iconName;
   final double size;
+  // Colour of the Material symbol (Material icon style only)
+  final Color? color;
   @override
   State<CacheCategoryIcon> createState() => _CacheCategoryIconState();
 }
@@ -267,8 +290,32 @@ class _CacheCategoryIconState extends State<CacheCategoryIcon> {
 
   @override
   Widget build(BuildContext context) {
+    IconData? symbol =
+        useMaterialCategoryIcons ? materialIconFor(widget.iconName) : null;
+    if (symbol != null)
+      return Icon(
+        symbol,
+        size: widget.size,
+        weight: 500,
+        color: widget.color ??
+            Theme.of(context).colorScheme.onSurface.withOpacity(0.8),
+      );
     return image;
   }
+}
+
+/// The symbol colour for a category: a deep shade of its colour in light
+/// mode, a light shade in dark mode (readable on the pastel circle)
+Color categorySymbolColor(BuildContext context, Color categoryColor) {
+  HSLColor hsl = HSLColor.fromColor(categoryColor);
+  bool dark = Theme.of(context).brightness == Brightness.dark;
+  String level = contrastLevel();
+  double lightness =
+      dark ? (level == "high" ? 0.9 : 0.82) : (level == "high" ? 0.2 : 0.3);
+  return hsl
+      .withLightness(lightness)
+      .withSaturation((hsl.saturation * 0.9).clamp(0.0, 1.0))
+      .toColor();
 }
 
 class EmojiIcon extends StatelessWidget {

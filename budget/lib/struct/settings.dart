@@ -152,6 +152,16 @@ Future<bool> initializeSettings() async {
 
   // Once: switch on account labels on transactions (shown only with 2+
   // accounts) and the small vibration on save/delete
+  // Once: colour the app from the phone's wallpaper (Material You), where
+  // the device supports it
+  if (appStateSettings["wallpaperColoursApplied"] != true) {
+    appStateSettings["wallpaperColoursApplied"] = true;
+    if (supportsSystemColor()) {
+      appStateSettings["materialYou"] = true;
+      appStateSettings["accentSystemColor"] = true;
+    }
+  }
+
   if (appStateSettings["uiRefresh2026Applied"] != true) {
     appStateSettings["uiRefresh2026Applied"] = true;
     appStateSettings["showAccountLabelTagInTransactionEntry"] = true;

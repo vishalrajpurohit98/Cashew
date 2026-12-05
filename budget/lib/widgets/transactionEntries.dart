@@ -379,7 +379,9 @@ class _TransactionEntriesState extends State<TransactionEntries> {
                                         Provider.of<AllWallets>(context),
                                         netSpent,
                                       )
-                                    : transactionListForDay.length > 1
+                                    // Every day shows its total, pinned
+                                    // while you scroll through that day
+                                    : transactionListForDay.length > 0
                                         ? convertToMoney(
                                             Provider.of<AllWallets>(context),
                                             totalSpentForDay)

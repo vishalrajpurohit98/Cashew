@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:budget/colors.dart';
+import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -93,12 +96,52 @@ class _QuickAddSheetState extends State<QuickAddSheet> {
   void initState() {
     super.initState();
     topCategories = mostUsedCategories(income: income);
+    titleController.addListener(titleChanged);
   }
 
   @override
   void dispose() {
     titleController.dispose();
+    ruleTimer?.cancel();
     super.dispose();
+  }
+
+  Timer? ruleTimer;
+  bool categoryFromRule = false;
+
+  // Typing a title like "Zomato" picks its category from the auto-category
+  // rules, unless a category was already chosen by hand
+  void titleChanged() {
+    ruleTimer?.cancel();
+    ruleTimer = Timer(Duration(milliseconds: 400), () async {
+      if (!mounted || (category != null && !categoryFromRule)) return;
+      String text = titleController.text.trim();
+      String? pk = text.length < 2 ? null : await categoryFromRules(text);
+      TransactionCategory? found =
+          pk == null ? null : await database.getCategoryInstanceOrNull(pk);
+      if (!mounted) return;
+      if (found == null) {
+        if (categoryFromRule)
+          setState(() {
+            category = null;
+            subcategory = null;
+            categoryFromRule = false;
+          });
+        return;
+      }
+      TransactionCategory main = found;
+      TransactionCategory? sub;
+      if (found.mainCategoryPk != null) {
+        sub = found;
+        main = await database.getCategoryInstance(found.mainCategoryPk!);
+      }
+      if (!mounted || main.income != income) return;
+      setState(() {
+        category = main;
+        subcategory = sub;
+        categoryFromRule = true;
+      });
+    });
   }
 
   void setIncome(bool value) {
