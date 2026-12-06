@@ -25,6 +25,7 @@ import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
 import 'package:budget/pages/notificationsPage.dart';
+import 'package:budget/pages/monthlySummaryPage.dart';
 import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/widgets/switchablePages.dart';
 import 'package:budget/widgets/importDB.dart';
@@ -499,6 +500,12 @@ class SettingsPageContent extends StatelessWidget {
           icon: appStateSettings["outlinedIcons"]
               ? Icons.receipt_long_outlined
               : Icons.receipt_long_rounded,
+        ),
+        SettingsContainerOpenPage(
+          openPage: MonthlySummaryPage(),
+          title: "Monthly summary",
+          description: "How each month went, compared with the one before",
+          icon: Icons.event_note_rounded,
         ),
         SettingsContainerOpenPage(
           openPage: MutualFundsPage(),

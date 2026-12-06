@@ -1,6 +1,8 @@
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/pages/detectedPaymentsPage.dart';
+import 'package:budget/struct/paymentCapture/backgroundCapture.dart';
+import 'package:budget/struct/monthlySummary.dart';
 import 'package:budget/struct/simplify2.dart';
 import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/struct/syncPending.dart';
@@ -407,8 +409,14 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       startTrackingSyncPending();
       startCardLimitAlerts();
       onPaymentsCaptured = offerDetectedPayments;
+      onPaymentsAutoAdded = showAutoAddedPayments;
       startPaymentCapture();
+      registerBackgroundCapture().then((_) {
+        backgroundCaptureReady = true;
+        syncCaptureOptions();
+      });
       applySimplify2();
+      scheduleMonthlySummaryNotification();
       Future.delayed(Duration(seconds: 8), () => checkForUpdate());
       Future.delayed(Duration(seconds: 6), checkCardLimits);
 

@@ -74,6 +74,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "enableGreetingMessage": true,
     "homePageOrder": [
       "summary",
+      "monthlySummary",
       "askAi",
       "wallets",
       "walletsList",
@@ -94,6 +95,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     ],
     "homePageOrderFullScreen": [
       "summary",
+      "monthlySummary",
       "askAi",
       "wallets",
       "walletsList",
@@ -258,6 +260,12 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "autoSyncFirebase": true,
     // Look for a new APK under GitHub Releases once a day (Android)
     "checkForUpdates": true,
+    // Monthly summary on the 1st (notification and Home card)
+    "monthlySummary": true,
+    "monthlySummaryDismissed": "",
+    // Detected payments: popup / notification, and trusted payees
+    "captureAlerts": true,
+    "captureAutoAddTrusted": true,
     "lastUpdateCheck": 0,
     "skippedUpdateBuild": null,
     "customNumberFormat": false,
@@ -277,6 +285,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "monthlySpendingLimit": null,
     "showHomeSummary": true,
     // Optional Home cards (Edit Home)
+    "showMonthlySummary": true,
+    "showMonthlySummaryFullScreen": true,
     "showAskAi": true,
     "showAskAiFullScreen": true,
     "showInvestments": false,

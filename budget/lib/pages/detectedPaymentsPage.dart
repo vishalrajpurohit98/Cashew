@@ -3,6 +3,7 @@ import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
+import 'package:budget/pages/trustedPayeesPage.dart';
 import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/pages/editAssociatedTitlesPage.dart';
 import 'package:budget/struct/paymentCapture/captureParser.dart';
@@ -38,6 +39,36 @@ void openDetectedPaymentsPage(BuildContext context) {
 
 /// A payment arrived while the app is open: ask about it right away. One
 /// payment gets a popup to add or ignore it; several open the review page.
+/// Trusted payees' payments were added while the app is open: say so, with
+/// Undo for a single one
+Future<void> showAutoAddedPayments(List<AddedPayment> added) async {
+  if (added.isEmpty) return;
+  if (added.length == 1) {
+    AddedPayment one = added.first;
+    String who = one.payment.merchant ?? one.payment.source;
+    openSnackbar(SnackbarMessage(
+      title: "Added ₹" +
+          (one.payment.amount == one.payment.amount.roundToDouble()
+              ? one.payment.amount.toStringAsFixed(0)
+              : one.payment.amount.toStringAsFixed(2)) +
+          " · " +
+          who,
+      description: one.categoryName + " · trusted payee",
+      icon: Icons.verified_rounded,
+      actionLabel: "Undo",
+      timeout: Duration(seconds: 6),
+      onTap: () => undoAddedPayment(one.payment, one.transactionPk),
+    ));
+  } else {
+    openSnackbar(SnackbarMessage(
+      title:
+          "Added " + added.length.toString() + " payments from trusted payees",
+      description: "Check them in Transactions",
+      icon: Icons.verified_rounded,
+    ));
+  }
+}
+
 Future<void> offerDetectedPayments(List<DetectedPayment> found) async {
   BuildContext? context = navigatorKey.currentContext;
   if (context == null || found.isEmpty || _reviewPageOpen) return;
@@ -262,6 +293,13 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
           ),
         ),
         SettingsContainerOpenPage(
+          openPage: TrustedPayeesPage(),
+          title: "Trusted payees",
+          description:
+              "Added automatically after two adds to the same category",
+          icon: Icons.verified_rounded,
+        ),
+        SettingsContainerOpenPage(
           openPage: EditAssociatedTitlesPage(),
           title: "Auto-category rules",
           description: "Words like \"Zomato\" that pick a category",
@@ -464,7 +502,7 @@ class _DetectedPaymentCardState extends State<_DetectedPaymentCard> {
     if (category == null || wallet == null || adding) return;
     setState(() => adding = true);
     String name = title.text.trim();
-    await addDetectedPayment(widget.payment,
+    AddedPayment added = await addDetectedPayment(widget.payment,
         title: name,
         category: category!,
         wallet: wallet!,
@@ -475,8 +513,16 @@ class _DetectedPaymentCardState extends State<_DetectedPaymentCard> {
           convertToMoney(Provider.of<AllWallets>(context, listen: false),
               widget.payment.amount,
               currencyKey: wallet!.currency, decimals: wallet!.decimals),
-      description: name == "" ? category!.name : name,
+      description: added.becameTrusted
+          ? (widget.payment.merchant ?? name) +
+              " is now trusted: next time it's added to " +
+              category!.name +
+              " automatically"
+          : name == ""
+              ? category!.name
+              : name,
       icon: _icon(Icons.check_circle_outlined, Icons.check_circle_rounded),
+      timeout: Duration(milliseconds: added.becameTrusted ? 6000 : 3500),
     ));
   }
 

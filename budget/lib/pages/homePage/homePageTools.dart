@@ -5,10 +5,12 @@ import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/pages/billSplitter.dart';
+import 'package:budget/pages/monthlySummaryPage.dart';
 import 'package:budget/pages/mutualFundsPage.dart';
 import 'package:budget/pages/taxHelperPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/monthlySummary.dart';
 import 'package:budget/struct/mutualFunds.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/taxHelper.dart';
@@ -376,6 +378,67 @@ class HomePageBillSplitter extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// The first week of a month: how the month before went, until dismissed
+class HomePageMonthlySummary extends StatefulWidget {
+  const HomePageMonthlySummary({super.key});
+
+  @override
+  State<HomePageMonthlySummary> createState() => _HomePageMonthlySummaryState();
+}
+
+class _HomePageMonthlySummaryState extends State<HomePageMonthlySummary> {
+  DateTime? month = monthToOfferSummary(DateTime.now());
+  MonthStats? stats;
+
+  @override
+  void initState() {
+    super.initState();
+    if (month != null)
+      loadMonthStats(month!).then((value) {
+        if (mounted) setState(() => stats = value);
+      });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (month == null ||
+        stats == null ||
+        (stats!.count == 0 && stats!.income == 0)) return SizedBox.shrink();
+    double? change = stats!.changePercent;
+    return _HomeToolCard(
+      icon: Icons.event_note_rounded,
+      title: monthName(month!) + " in review",
+      onTap: () => pushRoute(context, MonthlySummaryPage(month: month)),
+      trailing: IconButton(
+        tooltip: "Hide until next month",
+        icon:
+            Icon(Icons.close_rounded, size: 20, color: softTextColor(context)),
+        onPressed: () async {
+          await updateSettings("monthlySummaryDismissed", monthKey(month!),
+              updateGlobalState: false);
+          setState(() => month = null);
+        },
+      ),
+      child: TextFont(
+        text: formatSummaryMoney(stats!.spent) +
+            " spent" +
+            (change == null
+                ? ""
+                : " · " +
+                    change.abs().round().toString() +
+                    "% " +
+                    (change >= 0 ? "more" : "less") +
+                    " than " +
+                    monthName(previousMonth(month!))) +
+            "  ›",
+        fontSize: 14,
+        maxLines: 2,
+        textColor: softTextColor(context),
       ),
     );
   }

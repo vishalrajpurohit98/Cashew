@@ -176,6 +176,10 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
       "summary": isHomeScreenSectionEnabled(context, "showHomeSummary")
           ? HomePageSummary()
           : null,
+      "monthlySummary":
+          isHomeScreenSectionEnabled(context, "showMonthlySummary")
+              ? HomePageMonthlySummary()
+              : null,
       "askAi": isHomeScreenSectionEnabled(context, "showAskAi")
           ? HomePageAskAi()
           : null,

@@ -16,8 +16,11 @@ import java.io.File
 // Detected payments: saving them for the app, and telling you about each one
 // as it happens.
 //  - App open: the app is told right away and shows a popup to add it.
-//  - App closed or in the background: a notification "₹450 payment
-//    detected" with Review (opens it in Kharcha) and Ignore.
+//  - App closed or in the background: the app's code runs in a short
+//    background task (lib/struct/paymentCapture/backgroundCapture.dart) that
+//    adds trusted payees and posts "₹450 paid to Zomato" with Add, Review
+//    and Ignore. Before the app has set that up, a simpler notification
+//    with Review and Ignore is shown from here.
 // Everything stays on the phone.
 object CaptureStore {
     const val FILE_NAME = "payment_notifications.jsonl"
@@ -115,6 +118,22 @@ object CaptureAlerts {
         }
         val prefs = context.getSharedPreferences(CaptureStore.PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean("alerts", true)) return
+
+        // The app's own code takes it from here (backgroundCapture.dart): it
+        // reads the payment properly, adds trusted payees, and shows
+        // Add / Review / Ignore. Until the app has registered that, the
+        // simple notification below is used.
+        if (prefs.getBoolean("background", false)) {
+            try {
+                context.sendBroadcast(
+                    Intent(context, es.antonborri.home_widget.HomeWidgetBackgroundReceiver::class.java)
+                        .setAction("es.antonborri.home_widget.action.BACKGROUND")
+                        .setData(Uri.parse("kharcha://captured"))
+                )
+                return
+            } catch (e: Exception) {
+            }
+        }
 
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26) {

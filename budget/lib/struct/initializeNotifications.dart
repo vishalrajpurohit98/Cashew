@@ -1,3 +1,7 @@
+import 'package:budget/pages/detectedPaymentsPage.dart';
+import 'package:budget/pages/monthlySummaryPage.dart';
+import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/paymentCapture/backgroundCapture.dart';
 import 'package:budget/pages/firebaseSyncPage.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
@@ -31,7 +35,8 @@ Future<String?> initializeNotifications() async {
     );
     await flutterLocalNotificationsPlugin.initialize(
       initializationSettings,
-      onDidReceiveBackgroundNotificationResponse: onSelectNotification,
+      // Add / Ignore / Undo on detected-payment notifications
+      onDidReceiveBackgroundNotificationResponse: onPaymentNotificationAction,
       onDidReceiveNotificationResponse: onSelectNotification,
     );
   }
@@ -41,11 +46,22 @@ Future<String?> initializeNotifications() async {
   NotificationResponse? payload =
       notificationAppLaunchDetails?.notificationResponse;
   String? response = await payload?.payload;
+  // Opened from a detected-payment notification
+  if (isPaymentNotificationPayload(response)) return "reviewPayments";
   return response;
 }
 
 onSelectNotification(NotificationResponse notificationResponse) async {
   String? payloadData = notificationResponse.payload;
+  if (isPaymentNotificationPayload(payloadData)) {
+    if (["add", "ignore", "undo"].contains(notificationResponse.actionId)) {
+      await handlePaymentNotificationAction(notificationResponse);
+      database.markTablesUpdated([database.transactions]);
+      return;
+    }
+    // Tapped, or Review
+    payloadData = "reviewPayments";
+  }
   notificationPayload = payloadData;
   runNotificationPayLoadsNoContext();
 }
@@ -67,7 +83,15 @@ Future<bool> runNotificationPayLoads(context) async {
   print("Notification payload: " + notificationPayload.toString());
   if (kIsWeb) return false;
   if (notificationPayload == null) return false;
-  if (notificationPayload == "addTransaction") {
+  if (notificationPayload == "monthlySummary") {
+    notificationPayload = "";
+    pushRoute(context, MonthlySummaryPage());
+    return true;
+  } else if (notificationPayload == "reviewPayments") {
+    notificationPayload = "";
+    openDetectedPaymentsPage(context);
+    return true;
+  } else if (notificationPayload == "addTransaction") {
     // Add a delay so the keyboard can focus
     await Future.delayed(Duration(milliseconds: 50), () async {
       pushRoute(

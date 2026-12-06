@@ -96,9 +96,11 @@ class MainActivity : FlutterFragmentActivity() {
                         "setCaptureOptions" -> {
                             val alerts = call.argument<Boolean>("alerts") ?: true
                             val smsLive = call.argument<Boolean>("smsLive") ?: false
+                            val background = call.argument<Boolean>("background") ?: false
                             getSharedPreferences(CaptureStore.PREFS, Context.MODE_PRIVATE).edit()
                                 .putBoolean("alerts", alerts)
                                 .putBoolean("smsLive", smsLive)
+                                .putBoolean("background", background)
                                 .apply()
                             // Already allowed to read SMS: the receive permission is in the
                             // same group, so Android grants it without asking again

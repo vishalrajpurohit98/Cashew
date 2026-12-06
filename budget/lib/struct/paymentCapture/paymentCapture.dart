@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/paymentCapture/captureParser.dart';
+import 'package:budget/struct/paymentCapture/trustedPayees.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path_provider/path_provider.dart';
 
 // Payments found in bank SMS and UPI app notifications, waiting for the
 // person to confirm them. Everything stays on the phone.
@@ -89,6 +92,63 @@ void _remember(Iterable<String> ids) {
 
 bool _scanning = false;
 
+/// True in the background task that handles payments while the app is closed
+/// (backgroundCapture.dart): no screens, no SMS inbox, no MainActivity
+bool runningInBackground = false;
+
+/// Payments added automatically by the latest scan (trusted payees)
+List<AddedPayment> lastAutoAdded = [];
+
+class AddedPayment {
+  AddedPayment({
+    required this.payment,
+    required this.transactionPk,
+    required this.categoryName,
+    this.becameTrusted = false,
+  });
+  final DetectedPayment payment;
+  final String? transactionPk;
+  final String categoryName;
+
+  /// This add made the payee trusted
+  final bool becameTrusted;
+}
+
+// The Android side saves payment notifications and live bank SMS in this
+// file (CaptureStore in CaptureAlerts.kt). It is renamed before reading, so
+// a payment arriving meanwhile goes into a new file and isn't lost; the
+// renamed file is deleted only after its payments are safely stored.
+Future<File?> _capturedFile(String name) async {
+  try {
+    Directory dir = await getApplicationSupportDirectory();
+    return File(dir.path + "/" + name);
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<List<String>> _takeCapturedLines() async {
+  File? file = await _capturedFile("payment_notifications.jsonl");
+  File? taken = await _capturedFile("payment_notifications.taken.jsonl");
+  if (file == null || taken == null) return [];
+  if (await file.exists()) {
+    if (await taken.exists()) {
+      await taken.writeAsString(await file.readAsString(),
+          mode: FileMode.append);
+      await file.delete();
+    } else {
+      await file.rename(taken.path);
+    }
+  }
+  if (!await taken.exists()) return [];
+  return (await taken.readAsLines()).where((l) => l.trim().isNotEmpty).toList();
+}
+
+Future<void> _finishCapturedLines() async {
+  File? taken = await _capturedFile("payment_notifications.taken.jsonl");
+  if (taken != null && await taken.exists()) await taken.delete();
+}
+
 /// Payments found by the latest scan (for the "payment detected" popup)
 List<DetectedPayment> lastFoundPayments = [];
 
@@ -105,6 +165,9 @@ String smsId(String body) {
 
 bool get captureAlertsEnabled => appStateSettings["captureAlerts"] != false;
 
+/// Set once the app has registered the background task
+bool backgroundCaptureReady = false;
+
 /// Tells the Android side what to do as payments arrive: alert, and whether
 /// to catch bank SMS live
 Future<void> syncCaptureOptions() async {
@@ -113,23 +176,31 @@ Future<void> syncCaptureOptions() async {
     await _channel.invokeMethod("setCaptureOptions", {
       "alerts": captureAlertsEnabled,
       "smsLive": captureSmsEnabled,
+      // The background task (backgroundCapture.dart) is registered
+      "background": backgroundCaptureReady,
     });
   } catch (e) {
     print("Capture options: " + e.toString());
   }
 }
 
-/// Looks for new payments; returns how many new ones were found
-Future<int> scanForPayments() async {
+/// Looks for new payments; returns how many new ones were found (to review
+/// in [lastFoundPayments], added automatically in [lastAutoAdded])
+Future<int> scanForPayments({bool background = false}) async {
   if (!paymentCaptureSupported || _scanning) return 0;
   if (!captureSmsEnabled && !captureNotificationsEnabled) return 0;
   _scanning = true;
+  lastFoundPayments = [];
+  lastAutoAdded = [];
   try {
+    // The background task may have changed these meanwhile
+    await sharedPreferences.reload();
+    _loadPending();
     Set<String> seen = _seen();
     List<DetectedPayment> found = [];
     List<String> scannedIds = [];
 
-    if (captureSmsEnabled && await hasSmsPermission()) {
+    if (!background && captureSmsEnabled && await hasSmsPermission()) {
       int now = DateTime.now().millisecondsSinceEpoch;
       int since = sharedPreferences.getInt("captureLastSms") ??
           DateTime.now().subtract(Duration(days: 7)).millisecondsSinceEpoch;
@@ -155,11 +226,10 @@ Future<int> scanForPayments() async {
 
     // Live SMS are saved in the same file as notifications
     if (captureNotificationsEnabled || captureSmsEnabled) {
-      List<dynamic> lines =
-          await _channel.invokeMethod<List<dynamic>>("readNotifications") ?? [];
-      for (dynamic line in lines) {
+      List<String> lines = await _takeCapturedLines();
+      for (String line in lines) {
         try {
-          Map<String, dynamic> item = jsonDecode(line.toString());
+          Map<String, dynamic> item = jsonDecode(line);
           // A bank SMS caught as it arrived (SmsCaptureReceiver)
           bool isSms = item["app"] == "sms";
           if (isSms ? !captureSmsEnabled : !captureNotificationsEnabled)
@@ -180,22 +250,38 @@ Future<int> scanForPayments() async {
           if (payment != null) found.add(payment);
         } catch (_) {}
       }
-      await _channel.invokeMethod("clearNotifications");
     }
 
     _remember(scannedIds);
-    // They're in the app now: clear their "payment detected" notifications
-    _channel.invokeMethod("cancelPaymentAlerts").catchError((_) {});
-    _channel.invokeMethod("readIgnored").catchError((_) {});
-    lastFoundPayments = [];
-    if (found.isEmpty) return 0;
+    if (!background) {
+      // They're in the app now: clear the Android side's own alerts
+      _channel.invokeMethod("cancelPaymentAlerts").catchError((_) {});
+      _channel.invokeMethod("readIgnored").catchError((_) {});
+    }
+    if (found.isEmpty) {
+      await _finishCapturedLines();
+      return 0;
+    }
     Set<String> before = pendingPayments.value.map((p) => p.id).toSet();
     pendingPayments.value =
         mergeDuplicates([...pendingPayments.value, ...found]);
     _savePending();
-    lastFoundPayments =
+    await _finishCapturedLines();
+    List<DetectedPayment> newOnes =
         pendingPayments.value.where((p) => !before.contains(p.id)).toList();
-    return lastFoundPayments.length;
+
+    // Trusted payees are added right away
+    for (DetectedPayment payment in newOnes) {
+      TrustedPayee? payee = trustedPayeeFor(payment.merchant);
+      if (payee == null) continue;
+      AddedPayment? added = await _addForTrustedPayee(payment, payee);
+      if (added != null) lastAutoAdded.add(added);
+    }
+    Set<String> autoIds = lastAutoAdded.map((a) => a.payment.id).toSet();
+    lastFoundPayments = newOnes.where((p) => !autoIds.contains(p.id)).toList();
+    if (background && lastAutoAdded.isNotEmpty)
+      await sharedPreferences.setBool("captureChangedInBackground", true);
+    return newOnes.length;
   } catch (e) {
     print("Payment scan failed: " + e.toString());
     return 0;
@@ -207,9 +293,24 @@ Future<int> scanForPayments() async {
 class _ResumeWatcher with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) scanForPayments();
+    if (state == AppLifecycleState.resumed) _scanOnResume();
   }
 }
+
+Future<void> _scanOnResume() async {
+  int count = await scanForPayments();
+  // Payments added in the background (a notification's Add, or a trusted
+  // payee) went through a second database connection: refresh the screens
+  if (sharedPreferences.getBool("captureChangedInBackground") == true) {
+    await sharedPreferences.setBool("captureChangedInBackground", false);
+    database.markTablesUpdated([database.transactions]);
+  }
+  if (count > 0 && lastAutoAdded.isNotEmpty)
+    await onPaymentsAutoAdded?.call(lastAutoAdded);
+}
+
+/// Shows what was added automatically (set by the app's screens)
+Future<void> Function(List<AddedPayment> added)? onPaymentsAutoAdded;
 
 _ResumeWatcher? _watcher;
 
@@ -224,14 +325,18 @@ void startPaymentCapture() {
   _channel.setMethodCallHandler((call) async {
     if (call.method == "captured") {
       int count = await scanForPayments();
-      if (count > 0) await onPaymentsCaptured?.call(lastFoundPayments);
+      if (count == 0) return;
+      if (lastAutoAdded.isNotEmpty)
+        await onPaymentsAutoAdded?.call(lastAutoAdded);
+      if (lastFoundPayments.isNotEmpty)
+        await onPaymentsCaptured?.call(lastFoundPayments);
     }
   });
   if (_watcher == null) {
     _watcher = _ResumeWatcher();
     WidgetsBinding.instance.addObserver(_watcher!);
   }
-  Future.delayed(Duration(seconds: 3), scanForPayments);
+  Future.delayed(Duration(seconds: 3), _scanOnResume);
 }
 
 /// A message handed to the app (e.g. by an automation app): if it's a
@@ -253,6 +358,12 @@ Future<bool> addMessageForReview(String text, {DateTime? time}) async {
   return true;
 }
 
+/// Reads the waiting payments again (another task may have changed them)
+Future<void> reloadPendingPayments() async {
+  await sharedPreferences.reload();
+  _loadPending();
+}
+
 void _loadPendingSafe() {
   try {
     _loadPending();
@@ -263,6 +374,57 @@ void dismissPayment(DetectedPayment payment) {
   pendingPayments.value =
       pendingPayments.value.where((p) => p.id != payment.id).toList();
   _savePending();
+}
+
+/// Puts a payment back in the list to review (after Undo)
+void restorePayment(DetectedPayment payment) {
+  pendingPayments.value = mergeDuplicates([...pendingPayments.value, payment]);
+  _savePending();
+}
+
+/// The account a payment most likely came from
+Future<TransactionWallet?> walletForPayment(DetectedPayment payment) async {
+  List<TransactionWallet> wallets = await database.getAllWallets();
+  if (wallets.isEmpty) return null;
+  return suggestWallet(payment, wallets) ??
+      wallets.cast<TransactionWallet?>().firstWhere(
+          (w) => w!.walletPk == appStateSettings["selectedWalletPk"],
+          orElse: () => wallets.first);
+}
+
+Future<AddedPayment?> _addForTrustedPayee(
+    DetectedPayment payment, TrustedPayee payee) async {
+  try {
+    TransactionCategory category =
+        await database.getCategoryInstance(payee.categoryPk);
+    TransactionWallet? wallet = await walletForPayment(payment);
+    if (wallet == null) return null;
+    return await addDetectedPayment(
+      payment,
+      title: payment.merchant ?? payee.name,
+      category: category,
+      wallet: wallet,
+    );
+  } catch (e) {
+    // The category may have been deleted: leave it for review
+    print("Trusted payee add: " + e.toString());
+    return null;
+  }
+}
+
+/// Undo of an automatic or notification add: delete the transaction, put the
+/// payment back for review and stop trusting the payee for now
+Future<void> undoAddedPayment(
+    DetectedPayment payment, String? transactionPk) async {
+  if (transactionPk != null) {
+    try {
+      await database.deleteTransaction(transactionPk);
+    } catch (e) {
+      print("Undo: " + e.toString());
+    }
+  }
+  await forgetPayeeTrust(payment.merchant);
+  restorePayment(payment);
 }
 
 void dismissAllPayments() {
@@ -340,7 +502,7 @@ Future<String?> categoryFromRules(String text) async {
 }
 
 /// Adds the payment as a transaction and remembers the choices
-Future<void> addDetectedPayment(
+Future<AddedPayment> addDetectedPayment(
   DetectedPayment payment, {
   required String title,
   required TransactionCategory category,
@@ -353,7 +515,7 @@ Future<void> addDetectedPayment(
     sub = category;
     main = await database.getCategoryInstance(category.mainCategoryPk!);
   }
-  await database.createOrUpdateTransaction(
+  int? rowId = await database.createOrUpdateTransaction(
     Transaction(
       transactionPk: "-1",
       name: title.trim(),
@@ -369,7 +531,18 @@ Future<void> addDetectedPayment(
     ),
     insert: true,
   );
-  if (payment.accountDigits != null) {
+  String? transactionPk;
+  if (rowId != null) {
+    try {
+      transactionPk = (await (database.select(database.transactions)
+                ..where((t) => t.rowId.equals(rowId)))
+              .getSingle())
+          .transactionPk;
+    } catch (_) {}
+  }
+  // The background task doesn't change app settings (the open app would
+  // overwrite them), so accounts are learned in the app only
+  if (payment.accountDigits != null && !runningInBackground) {
     Map<String, String> map = _accountMap();
     map[payment.accountDigits!] = wallet.walletPk;
     await updateSettings("captureAccountMap", jsonEncode(map),
@@ -378,5 +551,13 @@ Future<void> addDetectedPayment(
   if (rememberRule && title.trim().isNotEmpty) {
     await addAssociatedTitles(title.trim(), category);
   }
+  bool becameTrusted =
+      await recordPayeeAdded(payment.merchant, category.categoryPk);
   dismissPayment(payment);
+  return AddedPayment(
+    payment: payment,
+    transactionPk: transactionPk,
+    categoryName: category.name,
+    becameTrusted: becameTrusted,
+  );
 }

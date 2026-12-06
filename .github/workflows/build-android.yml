@@ -79,7 +79,7 @@ jobs:
         run: flutter pub get
 
       - name: Run tests
-        run: flutter test --concurrency=1 test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart test/ai_analytics_test.dart test/ui_helpers_test.dart test/period_spending_test.dart test/capture_parser_test.dart test/tax_helper_test.dart test/mutual_funds_test.dart test/update_check_test.dart test/icon_style_test.dart test/ai_keys_local_test.dart test/capture_alerts_test.dart
+        run: flutter test --concurrency=1 test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart test/ai_analytics_test.dart test/ui_helpers_test.dart test/period_spending_test.dart test/capture_parser_test.dart test/tax_helper_test.dart test/mutual_funds_test.dart test/update_check_test.dart test/icon_style_test.dart test/ai_keys_local_test.dart test/capture_alerts_test.dart test/trusted_payees_test.dart test/monthly_summary_test.dart
 
       - name: Build APKs
         run: >

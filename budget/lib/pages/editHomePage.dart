@@ -199,6 +199,16 @@ class _EditHomePageState extends State<EditHomePage> {
               );
             },
           ),
+          "monthlySummary": EditHomePageItem(
+            icon: Icons.event_note_rounded,
+            name: "Monthly summary (first week)",
+            isEnabled:
+                isHomeScreenSectionEnabled(context, "showMonthlySummary"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showMonthlySummary", value);
+            },
+            onTap: null,
+          ),
           "askAi": EditHomePageItem(
             icon: Icons.auto_awesome_rounded,
             name: "Ask AI bar",

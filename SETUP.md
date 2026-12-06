@@ -126,6 +126,8 @@ Your key stays on the phone and is not synced. What you type or say, and your ca
   - App closed or in the background: a notification such as "₹450 payment detected · From PhonePe" with **Review** (opens it in Kharcha) and **Ignore**. This needs notifications allowed for Kharcha.
   - Bank SMS are caught the moment they arrive. This uses the "receive SMS" permission, which Android grants along with SMS access. The same SMS read later from the inbox isn't offered twice.
   - OTPs and offers that only mention an amount don't raise alerts.
+  - **Add from the notification:** when the app is closed, the alert reads the payment with the app's own rules, for example "₹450 paid to Zomato · Food? Tap Add to save it". **Add** saves it with that category without opening Kharcha, then shows "Added" with **Undo** for a minute. **Review** opens it, and **Ignore** drops it. Add appears only when a category could be suggested. This runs in a short background task (`lib/struct/paymentCapture/backgroundCapture.dart`). Until the new version has been opened once, the simpler alert with Review and Ignore is used.
+  - **Trusted payees:** after you add payments to the same payee with the same category twice in a row, their next payments are added automatically. You get "Added ₹450 · Zomato, Food · trusted payee" with **Undo**. Undo, or adding with a different category, starts the count again. Manage them in **Auto-capture payments → Trusted payees**: one switch per payee and one for the whole feature.
 - **Auto-category rules:** **Settings → Auto-category rules** (the app's saved titles): "Zomato" → Dining. They're used for captured payments, quick add (typing a title picks the category) and the AI. When adding a captured payment you can tick "Always use … for …" to save a rule.
 - **Split with friends:** **Settings → Bill Splitter** splits a bill; each person's share is tracked under **Loans**. Open a loan where someone owes you and tap the chat icon to **remind them on WhatsApp** (optionally with your UPI ID).
 - **Tax saver:** **Settings → Tax saver** shows how much of each limit you've used this tax year: Section 123 (was 80C, ₹1.5 lakh), Section 124 (was 80CCD(1B), NPS ₹50,000) and Section 126 (was 80D, health insurance). Choose which categories count, or add #80C / #80D / #NPS to a transaction's note. These deductions only apply under the old tax regime.
@@ -185,6 +187,10 @@ tar -czf - keystore.jks key.properties | base64 -w 0 > SIGNING_KEY.txt     # mac
 - A sync costs about one read per device, plus one write per 700 KB of compressed data when this device has changes, plus one read per 700 KB for each other device that has changes. The Spark plan allows 50,000 reads and 20,000 writes per day and 1 GiB of storage, so normal use stays far below the limits.
 - When two devices changed the same item, the most recent change wins. This is the merge logic of the original app, unchanged.
 - The app remembers which Firebase project to use on the device. **More → Sync → Disconnect from this project** forgets it without deleting anything.
+
+### Monthly summary
+
+On the 1st at about 9 am, a notification says last month's summary is ready, and Home shows "November in review" for the first week (✕ hides it until next month). The summary page (also in **Settings → Money tools → Monthly summary**, with arrows for earlier months) shows spending, the change against the month before, what you kept, and where it went. If the AI assistant is set up, it writes the summary from those figures (only the totals are sent, never your transactions). Otherwise a plain summary is used. It's written once per month and kept; ↻ writes it again. Turn it off at the bottom of that page.
 
 ### Privacy of AI keys
 
