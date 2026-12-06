@@ -1,0 +1,23 @@
+# A trimmed copy of material_symbols_icons 4.2768.0
+# (https://github.com/timmaffett/material_symbols_icons, Apache License 2.0,
+# see LICENSE). Only the Rounded font is included: Kharcha uses only the
+# *_rounded icons, and the Outlined and Sharp fonts added about 7 MB to every
+# APK. test/icon_style_test.dart fails if another style is used.
+name: material_symbols_icons
+description: Material Symbols icons (Rounded only), trimmed for Kharcha.
+version: 4.2768.0
+publish_to: none
+
+environment:
+  sdk: '>=2.19.0 <4.0.0'
+  flutter: '>=3.7.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: MaterialSymbolsRounded
+      fonts:
+        - asset: lib/fonts/MaterialSymbolsRounded.ttf

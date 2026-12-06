@@ -8,7 +8,7 @@ import 'package:budget/struct/firebaseSyncConfig.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/struct/syncPending.dart';
 import 'package:budget/widgets/settingsContainers.dart';
-import 'package:budget/struct/syncClient.dart';
+import 'package:budget/struct/syncLogs.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
 import 'package:budget/widgets/globalSnackbar.dart';

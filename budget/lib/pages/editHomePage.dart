@@ -751,7 +751,7 @@ class _TransactionsListHomePageBottomSheetSettingsState
             title: "future-transaction-days".tr(),
             description: "future-transaction-days-description".tr(),
             icon: appStateSettings["outlinedIcons"]
-                ? Symbols.event_upcoming_sharp
+                ? Symbols.event_upcoming_rounded
                 : Symbols.event_upcoming_rounded,
           ),
           HorizontalBreakAbove(

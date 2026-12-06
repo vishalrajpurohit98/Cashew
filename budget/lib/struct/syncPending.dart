@@ -1,7 +1,6 @@
 import 'package:budget/struct/languageMap.dart';
 import 'dart:async';
 
-import 'package:budget/database/tables.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/struct/leaveGuard/leaveGuard.dart';

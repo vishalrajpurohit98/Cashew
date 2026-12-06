@@ -8,7 +8,7 @@ import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/firebaseSyncConfig.dart';
 import 'package:budget/struct/firebaseSyncTransport.dart';
 import 'package:budget/struct/settings.dart';
-import 'package:budget/struct/syncClient.dart';
+import 'package:budget/struct/syncLogs.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 export 'package:budget/struct/firebaseSyncTransport.dart'
     show FirebaseSyncException;
@@ -29,7 +29,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 //
 // How it works
 //  - You sign in with an email and password (Firebase Authentication).
-//  - When you press "Sync now", this device uploads a compressed copy of its
+//  - On each sync, this device uploads a compressed copy of its
 //    database to Cloud Firestore, cut into chunks:
 //        users/{uid}/devices/{deviceId}                 <- details of the copy
 //        users/{uid}/devices/{deviceId}/chunks/{a_0000} <- the data
@@ -37,14 +37,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 //    the last sync and merges the changes into the local database (newest
 //    change wins), using the same merge the app has always used.
 //
-// Nothing here runs on its own: no sync on launch, none after a change and
-// none in the background. Firestore is only contacted from runFirebaseSync.
+// Firestore is only contacted from runFirebaseSync, which the "Sync now"
+// button and the automatic sync (struct/syncPending.dart) call.
 // ---------------------------------------------------------------------------
-
-// The Google account features of the original app (Google Drive backups,
-// Gmail scanning) need the original developer's Google project, so their
-// entry points are hidden in this build.
-const bool googleAccountFeaturesEnabled = false;
 
 bool firebaseAvailable = false;
 bool firebaseSyncRunning = false;

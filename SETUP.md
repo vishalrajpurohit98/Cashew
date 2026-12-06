@@ -4,7 +4,7 @@ This is a personal build of [Cashew](https://github.com/jameskokoska/Cashew) (GP
 
 - **No paywall.** Every feature is available; the app never contacts the store.
 - **Sync goes through your own Firebase project** (free Spark plan), with an email and password.
-- **Sync is manual.** It runs only when you press **Sync now**. Nothing syncs on launch, after a change, or in the background.
+- **Sync is automatic** (on open, on return to the app and ~10 seconds after a change), and **Sync now** forces one. It can be turned off on the Sync page.
 
 There are two independent parts. Do A to use the app; do B only if you want GitHub to build it for you.
 
@@ -14,7 +14,13 @@ There are two independent parts. Do A to use the app; do B only if you want GitH
 
 ### 1. Install
 
-Download the `.apk` on your phone and open it. Android will ask you to allow installs from your browser or file manager.
+Each release under **Releases** has three APKs, one per phone chip type. Download one on your phone and open it. Android will ask you to allow installs from your browser or file manager.
+
+- **`…-arm64.apk`**: almost every phone. Pick this one if unsure.
+- **`…-arm32.apk`**: older or low-end phones. Use it if the arm64 one says "App not installed".
+- **`…-x86_64.apk`**: emulators and a few tablets.
+
+**Updates:** once a day the app checks Releases and offers the new APK for your phone ("Update available" → **Download** → open the file → **Update**). Your data stays. You can check by hand, or turn the daily check off, in **More → About**.
 
 > **If you have Cashew from Google Play installed:** Android will refuse to install this over it. First export your data there (**Settings → Backups → Export Cashew Data File**), uninstall it, install this build, then **Import Cashew Data File**.
 
@@ -39,9 +45,9 @@ On every other device: install the app, choose the same `google-services.json`, 
 
 ### 3. Sync
 
-Press **Sync now**, or the **Sync** button at the top of the home screen. That button shows **Sync now** with a dot whenever this device has changes that haven't been synced yet.
+Sync runs by itself: when the app opens, when you come back to it, and about 10 seconds after a change. **Sync now** (More → Sync, or the button at the top of Home) forces one. That button shows a dot whenever this device has changes that haven't been synced yet, for example while you're offline.
 
-Reminders, because sync is manual:
+If a change couldn't sync (or automatic sync is off):
 - **Android:** pressing Back to leave the app with unsynced changes asks whether to sync first. If you leave the app another way (Home button, switching apps), a notification reminds you; tapping it opens the sync page.
 - **Web:** closing or reloading the tab with unsynced changes shows the browser's "Leave site?" warning. It uploads this device's data and merges in what changed on your other devices. To move a change from phone A to phone B: **Sync now** on A, then on B.
 
@@ -134,7 +140,7 @@ GitHub builds a new APK every time the code changes. Nothing about Firebase goes
 
 2. **Add one secret.** In the repository: **Settings → Secrets and variables → Actions → New repository secret**. Name it `SIGNING_KEY` and paste the single line from `SIGNING_KEY.txt` (it came with this code, separately from the repository).
 
-3. **Get the app.** The build starts on its own after a push; you can also start it from **Actions → Build Android app → Run workflow**. After roughly 10 to 20 minutes the APK is under **Releases**.
+3. **Get the app.** The build starts on its own after a push; you can also start it from **Actions → Build Android app → Run workflow**. After roughly 10 to 20 minutes the three APKs are under **Releases**.
 
 ### Web version
 
@@ -178,10 +184,12 @@ These depended on the original developer's Google and Firebase projects and cann
 
 - Google sign-in, Google Drive backups, and the Google Drive sync they powered
 - Photo attachments (they were stored in Google Drive)
-- Gmail transaction scanning and shared budgets (already off by default)
-- In-app feedback to the developer
+- Gmail transaction scanning and shared budgets
+- In-app feedback to the developer, including "Suggest an icon"
 
-The Google sign-in and Drive code is switched off (`googleAccountFeaturesEnabled = false` in `lib/struct/firebaseSync.dart`) rather than deleted, because it shares code with sync.
+The cleanup update deleted this code outright, together with the `google_sign_in`, `googleapis` and `in_app_review` packages, the old changelog, Cashew's leftover template test and about 240 unused texts in every language. The few pieces Firebase sync uses were moved to `lib/struct/syncLogs.dart`, and the database-recovery popup to `lib/widgets/databaseRecovery.dart`.
+
+Texts live in `budget/assets/translations/translations.csv`. After editing it, run `python3 generate-translations.py` in that folder to rebuild `generated/*.json`. The script used to download the original developer's Google Sheet; it now only reads the local file.
 
 The declutter update also removed:
 
@@ -221,8 +229,14 @@ For backups, use **Settings → Data → Export / Import Kharcha Data File**, wh
 ```
 cd budget
 flutter pub get
-flutter build apk --release --no-tree-shake-icons
+flutter build apk --release --no-tree-shake-icons --split-per-abi --dart-define=KHARCHA_BUILT_AT=$(date +%s)
 ```
+
+This makes one APK per chip type in `build/app/outputs/flutter-apk/` (`app-arm64-v8a-release.apk` is the one most phones need). `KHARCHA_BUILT_AT` lets the update check compare your build with the releases. GitHub Actions passes `KHARCHA_BUILD` (its build number) instead.
+
+Icons come from a trimmed copy of `material_symbols_icons` in `budget/third_party/` that has only the Rounded font, which keeps every APK about 7 MB smaller. Use `Symbols.name_rounded` icons; `test/icon_style_test.dart` fails on any other style, because it would show as an empty box.
+
+Split APKs get version code `chip × 1000 + build` (arm64 = 2416), which is higher than an APK for every phone (416). So once you have installed a split APK, keep using split APKs: an all-phones APK would count as a downgrade.
 
 Use Flutter **3.19.6** and Java **17**; the project's Gradle setup does not build with newer Flutter releases. To sign, put `keystore.jks` in `android/app/` and `key.properties` in `android/`. If you would rather build your Firebase project into the app than connect it in the app, put `google-services.json` in `android/app/`. Web and iOS are not set up: to try them, fill in `budget/lib/firebase_options.dart`.
 

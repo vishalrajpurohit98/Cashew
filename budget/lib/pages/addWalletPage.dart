@@ -272,7 +272,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
           title: "maximum-precision".tr(),
           description: "maximum-precision-description".tr(),
           icon: appStateSettings["outlinedIcons"]
-              ? Symbols.decimal_increase_sharp
+              ? Symbols.decimal_increase_rounded
               : Symbols.decimal_increase_rounded,
         ),
       );
@@ -634,7 +634,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
                               },
                               title: "decimal-precision".tr(),
                               icon: appStateSettings["outlinedIcons"]
-                                  ? Symbols.decimal_increase_sharp
+                                  ? Symbols.decimal_increase_rounded
                                   : Symbols.decimal_increase_rounded,
                               iconScale: 1,
                               isWideOutlined: true,
@@ -717,7 +717,7 @@ class _AddWalletPageState extends State<AddWalletPage> {
                   },
                   title: "decimal-precision".tr(),
                   icon: appStateSettings["outlinedIcons"]
-                      ? Symbols.decimal_increase_sharp
+                      ? Symbols.decimal_increase_rounded
                       : Symbols.decimal_increase_rounded,
                   iconScale: 1,
                   isWideOutlined: true,

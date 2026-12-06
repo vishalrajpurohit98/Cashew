@@ -256,6 +256,10 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "multiCurrency": false,
     // Sync with Firebase on open and shortly after each change
     "autoSyncFirebase": true,
+    // Look for a new APK under GitHub Releases once a day (Android)
+    "checkForUpdates": true,
+    "lastUpdateCheck": 0,
+    "skippedUpdateBuild": null,
     "customNumberFormat": false,
     "numberFormatDelimiter": ",",
     "numberFormatDecimal": ".",

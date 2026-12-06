@@ -3,8 +3,6 @@ import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addWalletPage.dart';
-import 'package:budget/pages/editAssociatedTitlesPage.dart';
-import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
@@ -643,7 +641,7 @@ class ShowCurrencyLabelSettingToggle extends StatelessWidget {
         },
         initialValue: appStateSettings["showCurrencyLabel"] == true,
         icon: appStateSettings["outlinedIcons"]
-            ? Symbols.event_list_sharp
+            ? Symbols.event_list_rounded
             : Symbols.event_list_rounded,
       ),
     );

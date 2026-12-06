@@ -1,23 +1,15 @@
+import 'package:budget/struct/updateCheck.dart';
+import 'package:budget/widgets/settingsContainers.dart';
+import 'package:flutter/foundation.dart';
 import 'dart:math';
+import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/main.dart';
-import 'package:budget/pages/accountsPage.dart';
-import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/debugPage.dart';
-import 'package:budget/pages/detailedChangelogPage.dart';
-import 'package:budget/pages/onBoardingPage.dart';
-import 'package:budget/struct/databaseGlobal.dart';
 import 'package:budget/struct/languageMap.dart';
 import 'package:budget/struct/settings.dart';
-import 'package:budget/widgets/button.dart';
-import 'package:budget/widgets/framework/popupFramework.dart';
-import 'package:budget/widgets/moreIcons.dart';
 import 'package:budget/widgets/navigationSidebar.dart';
-import 'package:budget/widgets/openBottomSheet.dart';
-import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
-import 'package:budget/widgets/ratingPopup.dart';
-import 'package:budget/widgets/showChangelog.dart';
 import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/textWidgets.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -100,7 +92,7 @@ class AboutPageState extends State<AboutPage> {
       (
         icon(Icons.storage_outlined, Icons.storage_rounded),
         "Database",
-        "Firebase (Authentication and Cloud Firestore, free Spark plan) for sync; data is kept on the device in SQLite (Drift) and synced manually"
+        "Firebase (Authentication and Cloud Firestore, free Spark plan) for sync; data is kept on the device in SQLite (Drift) and synced automatically"
       ),
       (
         icon(Icons.auto_awesome_outlined, Icons.auto_awesome_rounded),
@@ -192,6 +184,60 @@ class AboutPageState extends State<AboutPage> {
       ),
     );
 
+    Widget updatesCard = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(15, 14, 15, 0),
+      child: Column(
+        children: [
+          Tappable(
+            color: getColor(context, "lightDarkAccent"),
+            borderRadius: 18,
+            onTap: () => checkForUpdate(manual: true),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14),
+              child: Row(
+                children: [
+                  Icon(
+                      icon(Icons.system_update_outlined,
+                          Icons.system_update_rounded),
+                      size: 22,
+                      color: Theme.of(context).colorScheme.primary),
+                  SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextFont(text: "Check for updates", fontSize: 16),
+                        TextFont(
+                          text: kIsWeb
+                              ? "The website updates itself"
+                              : appBuildNumber > 0
+                                  ? "You have " + thisAppBuildLabel()
+                                  : "This copy: " + thisAppBuildLabel(),
+                          fontSize: 13,
+                          textColor: softTextColor(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!kIsWeb)
+            SettingsContainerSwitch(
+              title: "Check automatically",
+              description: "Once a day, from the GitHub releases",
+              icon: icon(Icons.update_outlined, Icons.update_rounded),
+              initialValue: appStateSettings["checkForUpdates"] != false,
+              onSwitched: (value) async {
+                await updateSettings("checkForUpdates", value,
+                    updateGlobalState: false);
+              },
+            ),
+        ],
+      ),
+    );
+
     // GPL-3.0 asks that the original copyright and license stay visible
     Widget licenseNote = Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 30),
@@ -222,71 +268,12 @@ class AboutPageState extends State<AboutPage> {
       listWidgets: [
         header,
         detailsCard,
+        updatesCard,
         sourceButton,
         licenseNote,
       ],
     );
   }
-}
-
-class SpreadExpandFlex extends StatelessWidget {
-  final List<Widget> majorTools;
-  final int maxPerRow;
-
-  SpreadExpandFlex({required this.majorTools, this.maxPerRow = 3});
-
-  @override
-  Widget build(BuildContext context) {
-    List<Row> rows = [];
-    List<Widget> currentRow = [];
-
-    for (int i = 0; i < majorTools.length; i++) {
-      currentRow.add(Expanded(child: majorTools[i]));
-
-      // If the current row is full or it's the last widget, add the row to the rows list
-      if ((i + 1) % maxPerRow == 0 || i == majorTools.length - 1) {
-        rows.add(Row(
-          children: currentRow,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        ));
-        currentRow = [];
-      }
-    }
-
-    return Column(
-      children: rows,
-    );
-  }
-}
-
-void showChangelogForce(BuildContext context) {
-  showChangelog(
-    context,
-    forceShow: true,
-    majorChangesOnly: true,
-    extraWidget: Padding(
-      padding: const EdgeInsetsDirectional.only(
-        bottom: 10,
-      ),
-      child: Button(
-        label: "view-detailed-changelog".tr(),
-        onTap: () {
-          popRoute(context);
-          pushRoute(context, DetailedChangelogPage());
-        },
-      ),
-    ),
-  );
-}
-
-void openOnBoarding(BuildContext context) {
-  pushRoute(
-    context,
-    OnBoardingPage(
-      popNavigationWhenDone: true,
-      showPreviewDemoButton: false,
-    ),
-  );
 }
 
 void openLicensesPage(BuildContext context) {
@@ -297,238 +284,6 @@ void openLicensesPage(BuildContext context) {
           "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE." +
               "\n\n" +
               "exchange-rate-notice-description".tr());
-}
-
-void deleteAllDataFlow(BuildContext context) {
-  openPopup(
-    context,
-    title: "erase-everything".tr(),
-    description: "erase-everything-description".tr(),
-    icon: appStateSettings["outlinedIcons"]
-        ? Icons.warning_outlined
-        : Icons.warning_rounded,
-    onExtraLabel2: "erase-synced-data-and-cloud-backups".tr(),
-    onExtra2: () {
-      popRoute(context);
-      openBottomSheet(
-        context,
-        PopupFramework(
-          title: "erase-cloud-data".tr(),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  bottom: 18,
-                  start: 5,
-                  end: 5,
-                ),
-                child: TextFont(
-                  text: "erase-cloud-data-description".tr(),
-                  fontSize: 16.5,
-                  textAlign: TextAlign.center,
-                  maxLines: 10,
-                ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: SyncCloudBackupButton(
-                      onTap: () async {
-                        popRoute(context);
-                        pushRoute(context, AccountsPage());
-                      },
-                    ),
-                  ),
-                  SizedBox(width: 18),
-                  Expanded(
-                    child: BackupsCloudBackupButton(
-                      onTap: () async {
-                        popRoute(context);
-                        pushRoute(context, AccountsPage());
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-    onSubmit: () async {
-      popRoute(context);
-      openPopup(
-        context,
-        title: "erase-everything-warning".tr(),
-        description: "erase-everything-warning-description".tr(),
-        icon: appStateSettings["outlinedIcons"]
-            ? Icons.warning_amber_outlined
-            : Icons.warning_amber_rounded,
-        onSubmit: () async {
-          popRoute(context);
-          clearDatabase(context);
-        },
-        onSubmitLabel: "erase".tr(),
-        onCancelLabel: "cancel".tr(),
-        onCancel: () {
-          popRoute(context);
-        },
-      );
-    },
-    onSubmitLabel: "erase".tr(),
-    onCancelLabel: "cancel".tr(),
-    onCancel: () {
-      popRoute(context);
-    },
-  );
-}
-
-class AboutLinks extends StatelessWidget {
-  const AboutLinks({required this.containerColor, Key? key}) : super(key: key);
-  final Color containerColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding:
-          const EdgeInsetsDirectional.symmetric(horizontal: 15, vertical: 5),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(
-          getPlatform() == PlatformOS.isIOS ? 10 : 15,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildTappable(
-              context: context,
-              isExternalLink: true,
-              onTap: () => openUrl("https://github.com/jameskokoska/Cashew"),
-              icon: MoreIcons.github,
-              text: "app-is-open-source".tr(namedArgs: {"app": globalAppName}),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: true,
-              onTap: () => openUrl("https://cashewapp.web.app/faq.html"),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.live_help_outlined
-                  : Icons.live_help_rounded,
-              text: "guide-and-faq".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () =>
-                  openBottomSheet(context, RatingPopup(), fullSnap: true),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.rate_review_outlined
-                  : Icons.rate_review_rounded,
-              text: "feedback".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () => showChangelogForce(context),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.list_alt_outlined
-                  : Icons.list_alt_rounded,
-              text: "changelog".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () => openOnBoarding(context),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.door_front_door_outlined
-                  : Icons.door_front_door_rounded,
-              text: "view-app-intro".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: true,
-              onTap: () => openUrl("http://cashewapp.web.app/policy.html"),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.policy_outlined
-                  : Icons.policy_rounded,
-              text: "privacy-policy".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () => openLicensesPage(context),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.account_balance_outlined
-                  : Icons.account_balance_rounded,
-              text: "view-licenses-and-legalese".tr(),
-            ),
-            const HorizontalBreak(padding: EdgeInsetsDirectional.zero),
-            _buildTappable(
-              context: context,
-              isExternalLink: false,
-              onTap: () => deleteAllDataFlow(context),
-              icon: appStateSettings["outlinedIcons"]
-                  ? Icons.delete_sweep_outlined
-                  : Icons.delete_sweep_rounded,
-              text: "delete-all-data".tr(),
-              color: Colors.red.withOpacity(0.4),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTappable(
-      {required BuildContext context,
-      required VoidCallback onTap,
-      required IconData icon,
-      required String text,
-      required bool isExternalLink,
-      Color? color}) {
-    return Tappable(
-      onTap: onTap,
-      borderRadius: 0,
-      color: color ?? containerColor,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-            start: 18, end: 18, top: 11, bottom: 11),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 25,
-              color: Theme.of(context).colorScheme.secondary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextFont(
-                text: text,
-                fontSize: 17,
-                maxLines: 5,
-              ),
-            ),
-            Icon(
-              isExternalLink
-                  ? appStateSettings["outlinedIcons"]
-                      ? Icons.open_in_new_outlined
-                      : Icons.open_in_new_rounded
-                  : appStateSettings["outlinedIcons"]
-                      ? Icons.keyboard_arrow_right_outlined
-                      : Icons.keyboard_arrow_right_rounded,
-              size: 22,
-              color: getColor(context, "black").withOpacity(0.3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class AboutDeepLinking extends StatelessWidget {
@@ -544,36 +299,6 @@ class AboutDeepLinking extends StatelessWidget {
       list: [
         "deep-linking-description".tr(),
       ],
-    );
-  }
-}
-
-// Note that this is different than forceDeleteDB()
-Future clearDatabase(BuildContext context) async {
-  openLoadingPopup(context);
-  await Future.wait([database.deleteEverything(), sharedPreferences.clear()]);
-  await database.close();
-  popRoute(context);
-  restartAppPopup(context);
-}
-
-class TranslationInfoBox extends StatelessWidget {
-  const TranslationInfoBox({
-    Key? key,
-    required this.title,
-    this.list,
-  }) : super(key: key);
-
-  final String title;
-  final List<String>? list;
-
-  @override
-  Widget build(BuildContext context) {
-    return AboutInfoBox(
-      title: title,
-      list: list,
-      listTextColor: getColor(context, "black").withOpacity(0.5),
-      padding: EdgeInsetsDirectional.symmetric(horizontal: 7.5, vertical: 5),
     );
   }
 }
@@ -652,4 +377,16 @@ class AboutInfoBox extends StatelessWidget {
       ),
     );
   }
+}
+
+/// e.g. "v5.4.3+416, db-v47"
+String getVersionString() {
+  String version = packageInfoGlobal?.version ?? "";
+  String buildNumber = packageInfoGlobal?.buildNumber ?? "";
+  return "v" +
+      version +
+      "+" +
+      buildNumber +
+      ", db-v" +
+      schemaVersionGlobal.toString();
 }

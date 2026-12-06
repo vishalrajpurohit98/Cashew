@@ -4,20 +4,15 @@ import 'package:budget/database/tables.dart' hide AppSettings;
 import 'package:budget/pages/aboutPage.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/billSplitter.dart';
-import 'package:budget/pages/budgetsListPage.dart';
-import 'package:budget/pages/creditDebtTransactionsPage.dart';
 import 'package:budget/pages/editHomePage.dart';
 import 'package:budget/pages/editObjectivesPage.dart';
 import 'package:budget/pages/homePage/homePageNetWorth.dart';
-import 'package:budget/pages/objectivesListPage.dart';
 import 'package:budget/pages/transactionsListPage.dart';
-import 'package:budget/pages/upcomingOverdueTransactionsPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/defaultPreferences.dart';
 import 'package:budget/struct/languageMap.dart';
 import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/widgets/animatedExpanded.dart';
-import 'package:budget/widgets/dropdownSelect.dart';
 import 'package:budget/widgets/exportDB.dart';
 import 'package:budget/widgets/importCSV.dart';
 import 'package:budget/widgets/exportCSV.dart';
@@ -30,9 +25,7 @@ import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
 import 'package:budget/pages/notificationsPage.dart';
-import 'package:budget/pages/subscriptionsPage.dart';
 import 'package:budget/widgets/switchablePages.dart';
-import 'package:budget/widgets/accountAndBackup.dart';
 import 'package:budget/widgets/importDB.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/notificationsSettings.dart';
@@ -44,7 +37,6 @@ import 'package:budget/widgets/restartApp.dart';
 import 'package:budget/widgets/selectAmount.dart';
 import 'package:budget/widgets/selectColor.dart';
 import 'package:budget/widgets/settingsContainers.dart';
-import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/initializeBiometrics.dart';
 import 'package:budget/widgets/sliderSelector.dart';
 import 'package:budget/widgets/tappable.dart';
@@ -1373,7 +1365,7 @@ class _CustomNumberFormatPopupState extends State<CustomNumberFormatPopup> {
                 isOutlinedColumn: true,
                 title: "delimiter".tr(),
                 icon: appStateSettings["outlinedIcons"]
-                    ? Symbols.decimal_decrease_sharp
+                    ? Symbols.decimal_decrease_rounded
                     : Symbols.decimal_decrease_rounded,
                 onTap: () {
                   if (widget.onChangeAnyOption != null)
@@ -1390,7 +1382,7 @@ class _CustomNumberFormatPopupState extends State<CustomNumberFormatPopup> {
                         setSelectedText: (_) {},
                         placeholder: "delimiter-symbol".tr(),
                         icon: appStateSettings["outlinedIcons"]
-                            ? Symbols.decimal_decrease_sharp
+                            ? Symbols.decimal_decrease_rounded
                             : Symbols.decimal_decrease_rounded,
                         selectedText: customDelimiter,
                         nextWithInput: (text) async {
@@ -1439,7 +1431,7 @@ class _CustomNumberFormatPopupState extends State<CustomNumberFormatPopup> {
                 isOutlinedColumn: true,
                 title: "decimal".tr(),
                 icon: appStateSettings["outlinedIcons"]
-                    ? Symbols.decimal_increase_sharp
+                    ? Symbols.decimal_increase_rounded
                     : Symbols.decimal_increase_rounded,
                 onTap: () {
                   if (widget.onChangeAnyOption != null)
@@ -1456,7 +1448,7 @@ class _CustomNumberFormatPopupState extends State<CustomNumberFormatPopup> {
                         setSelectedText: (_) {},
                         placeholder: "decimal-symbol".tr(),
                         icon: appStateSettings["outlinedIcons"]
-                            ? Symbols.decimal_increase_sharp
+                            ? Symbols.decimal_increase_rounded
                             : Symbols.decimal_increase_rounded,
                         selectedText: customDecimal,
                         nextWithInput: (text) async {
@@ -1651,7 +1643,7 @@ class ExtraZerosButtonSetting extends StatelessWidget {
       enableBorderRadius: enableBorderRadius,
       title: "extra-zeros-button".tr(),
       icon: appStateSettings["outlinedIcons"]
-          ? Symbols.counter_0_sharp
+          ? Symbols.counter_0_rounded
           : Symbols.counter_0_rounded,
       initial: appStateSettings["extraZerosButton"].toString(),
       items: ["", "00", "000"],

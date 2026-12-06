@@ -1,15 +1,14 @@
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/struct/simplify2.dart';
+import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/struct/syncPending.dart';
-import 'package:animations/animations.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/initializeDefaultDatabase.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/main.dart';
 import 'package:budget/pages/aboutPage.dart';
-import 'package:budget/pages/accountsPage.dart';
 import 'package:budget/pages/addBudgetPage.dart';
 import 'package:budget/pages/addCategoryPage.dart';
 import 'package:budget/pages/addObjectivePage.dart';
@@ -36,11 +35,8 @@ import 'package:budget/struct/defaultPreferences.dart';
 import 'package:budget/struct/navBarIconsData.dart';
 import 'package:budget/struct/quickActions.dart';
 import 'package:budget/struct/settings.dart';
-import 'package:budget/struct/shareBudget.dart';
-import 'package:budget/struct/syncClient.dart';
-import 'package:budget/widgets/accountAndBackup.dart';
+import 'package:budget/widgets/databaseRecovery.dart';
 import 'package:budget/widgets/bottomNavBar.dart';
-import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/categoryIcon.dart';
 import 'package:budget/widgets/fab.dart';
 import 'package:budget/widgets/quickAddSheet.dart';
@@ -48,12 +44,9 @@ import 'package:budget/struct/creditCardAlerts.dart';
 import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/iconButtonScaled.dart';
-import 'package:budget/widgets/importDB.dart';
-import 'package:budget/widgets/moreIcons.dart';
 import 'package:budget/widgets/navigationSidebar.dart';
 import 'package:budget/widgets/notificationsSettings.dart';
 import 'package:budget/widgets/openBottomSheet.dart';
-import 'package:budget/widgets/openContainerNavigation.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/openSnackbar.dart';
 import 'package:budget/widgets/outlinedButtonStacked.dart';
@@ -65,7 +58,6 @@ import 'package:budget/widgets/globalLoadingProgress.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/struct/upcomingTransactionsFunctions.dart';
-import 'package:budget/widgets/tappable.dart';
 import 'package:budget/widgets/transactionEntry/transactionEntry.dart';
 import 'package:budget/widgets/transactionEntry/transactionLabel.dart';
 import 'package:budget/widgets/util/checkWidgetLaunch.dart';
@@ -74,7 +66,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lazy_indexed_stack/flutter_lazy_indexed_stack.dart';
-import 'package:googleapis/drive/v3.dart';
 import 'package:provider/provider.dart';
 // import 'package:feature_discovery/feature_discovery.dart';
 
@@ -293,9 +284,6 @@ GlobalKey<ObjectivesListPageState> objectivesListPageStateKey = GlobalKey();
 GlobalKey<UpcomingOverdueTransactionsState>
     upcomingOverdueTransactionsStateKey = GlobalKey();
 GlobalKey<CreditDebtTransactionsState> creditDebtTransactionsKey = GlobalKey();
-GlobalKey<AccountsPageState> accountsPageStateKey = GlobalKey();
-GlobalKey<GoogleAccountLoginButtonState> settingsGoogleAccountLoginButtonKey =
-    GlobalKey();
 GlobalKey<NavigationSidebarState> sidebarStateKey = GlobalKey();
 GlobalKey<GlobalLoadingProgressState> loadingProgressKey = GlobalKey();
 GlobalKey<GlobalLoadingIndeterminateState> loadingIndeterminateKey =
@@ -305,49 +293,19 @@ GlobalKey<RenderHomePageWidgetsState> renderHomePageWidgetsKey = GlobalKey();
 
 late bool entireAppLoaded;
 bool runningCloudFunctions = false;
-bool errorSigningInDuringCloud = false;
-Future<bool> runAllCloudFunctions(BuildContext context,
-    {bool forceSignIn = false}) async {
-  print("Running All Cloud Functions");
+
+/// On launch: fetch exchange rates (only with "Several currencies" on).
+/// Sync with Firebase runs separately (see struct/syncPending.dart).
+Future<bool> runAllCloudFunctions(BuildContext context) async {
   runningCloudFunctions = true;
-  errorSigningInDuringCloud = false;
   try {
-    loadingIndeterminateKey.currentState?.setVisibility(true);
-    // Sync is manual only in this build: it runs from the Sync button
-    // (see struct/firebaseSync.dart) and never on launch or in the background
-    loadingIndeterminateKey.currentState?.setVisibility(true);
-    await syncPendingQueueOnServer(); //sync before download
-    loadingIndeterminateKey.currentState?.setVisibility(true);
-    await getCloudBudgets();
-    loadingIndeterminateKey.currentState?.setVisibility(true);
-    await createBackupInBackground(context);
-    loadingIndeterminateKey.currentState?.setVisibility(true);
     await getExchangeRates();
   } catch (e) {
-    print("Error running sync functions on load: " + e.toString());
-    loadingIndeterminateKey.currentState?.setVisibility(false);
-    runningCloudFunctions = false;
-    canSyncData = true;
-    if (e is DetailedApiRequestError &&
-            e.status == 401 &&
-            forceSignIn == true ||
-        e is PlatformException) {
-      // Request had invalid authentication credentials. Try logging out and back in.
-      // This stems from silent sign-in not providing the credentials for GDrive API for e.g.
-      await refreshGoogleSignIn();
-      runAllCloudFunctions(context);
-    } else {
-      if (kIsWeb && appStateSettings["webForceLoginPopupOnLaunch"] == true) {
-        signOutGoogle();
-      }
-    }
-    return false;
+    print("Error getting exchange rates on load: " + e.toString());
   }
-  loadingIndeterminateKey.currentState?.setVisibility(false);
   Future.delayed(Duration(milliseconds: 2000), () {
     runningCloudFunctions = false;
   });
-  errorSigningInDuringCloud = false;
   return true;
 }
 
@@ -364,7 +322,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
     NotificationsPage(), //6
     WalletDetailsPage(
         key: walletDetailsAllSpendingPageStateKey, wallet: null), //7
-    AccountsPage(key: accountsPageStateKey), // 8
+    SizedBox.shrink(), // 8 (was the Google account page)
     EditWalletsPage(), //9
     EditBudgetPage(), //10
     EditCategoriesPage(), //11
@@ -417,10 +375,6 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       await initializeNotificationsPlatform();
 
-      // No "what's new" or rating popups: they were the original app's
-      bool isChangelogShown = false;
-      bool isRatingPopupShown = false;
-
       await setDailyNotifications(context);
       await initializeDefaultDatabase();
       runNotificationPayLoads(context);
@@ -429,11 +383,6 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
 
       if (entireAppLoaded == false) {
         await runAllCloudFunctions(context);
-      }
-
-      // Do this after cloud functions attempt (i.e. if user is not signed in we can show it)
-      if (isRatingPopupShown == false && isChangelogShown == false) {
-        openBackupReminderPopupCheck(context);
       }
 
       // Mark subscriptions as paid AFTER syncing with cloud
@@ -458,6 +407,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       startCardLimitAlerts();
       startPaymentCapture();
       applySimplify2();
+      Future.delayed(Duration(seconds: 8), () => checkForUpdate());
       Future.delayed(Duration(seconds: 6), checkCardLimits);
 
       if (kIsWeb) {

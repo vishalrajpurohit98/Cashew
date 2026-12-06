@@ -367,7 +367,7 @@ class _BillSplitterState extends State<BillSplitter> {
                         isOutlinedColumn: true,
                         title: "clear-bill".tr(),
                         icon: appStateSettings["outlinedIcons"]
-                            ? Symbols.scan_delete_sharp
+                            ? Symbols.scan_delete_rounded
                             : Symbols.scan_delete_rounded,
                         isOutlined: true,
                         onTap: () {

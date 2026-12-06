@@ -1,4 +1,10 @@
-# Builds the Android app (APK) and publishes it under Releases.
+# Builds the Android app and publishes it under Releases, as one APK per
+# phone chip type (about a third of the size of an APK for every phone):
+#   ...-arm64.apk   almost every phone from the last ~8 years
+#   ...-arm32.apk   older or low-end phones
+#   ...-x86_64.apk  emulators and a few tablets
+# The app checks these releases for updates (lib/struct/updateCheck.dart),
+# which is why the build number is passed in with --dart-define.
 #
 # Runs on every push to main, and on demand from the Actions tab
 # ("Build Android app" > "Run workflow").
@@ -69,24 +75,31 @@ jobs:
         run: flutter pub get
 
       - name: Run tests
-        run: flutter test --concurrency=1 test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart test/ai_analytics_test.dart test/ui_helpers_test.dart test/period_spending_test.dart test/capture_parser_test.dart test/tax_helper_test.dart test/mutual_funds_test.dart
+        run: flutter test --concurrency=1 test/sync_snapshot_test.dart test/firebase_sync_transport_test.dart test/firebase_sync_config_test.dart test/credit_card_billing_test.dart test/migration_test.dart test/ai_assistant_test.dart test/ai_analytics_test.dart test/ui_helpers_test.dart test/period_spending_test.dart test/capture_parser_test.dart test/tax_helper_test.dart test/mutual_funds_test.dart test/update_check_test.dart test/icon_style_test.dart
 
-      - name: Build APK
-        run: flutter build apk --release --no-tree-shake-icons
+      - name: Build APKs
+        run: >
+          flutter build apk --release --no-tree-shake-icons --split-per-abi
+          --dart-define=KHARCHA_BUILD=${{ github.run_number }}
 
-      - name: Name the APK
+      - name: Name the APKs
         id: apk
         run: |
           version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
-          name="kharcha-$version-build${{ github.run_number }}.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/$name"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          base="kharcha-$version-build${{ github.run_number }}"
+          mkdir -p "$GITHUB_WORKSPACE/apks"
+          out=build/app/outputs/flutter-apk
+          cp $out/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/apks/$base-arm64.apk"
+          cp $out/app-armeabi-v7a-release.apk "$GITHUB_WORKSPACE/apks/$base-arm32.apk"
+          cp $out/app-x86_64-release.apk "$GITHUB_WORKSPACE/apks/$base-x86_64.apk"
+          ls -la "$GITHUB_WORKSPACE/apks"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.apk.outputs.name }}
-          path: ${{ github.workspace }}/${{ steps.apk.outputs.name }}
+          name: ${{ steps.apk.outputs.base }}
+          path: ${{ github.workspace }}/apks/*.apk
           if-no-files-found: error
 
       # Only properly signed builds are published, so that everything under
@@ -100,5 +113,10 @@ jobs:
           body: |
             Android app built from commit ${{ github.sha }}.
 
-            Download the `.apk` below on your phone and open it to install.
-          files: ${{ github.workspace }}/${{ steps.apk.outputs.name }}
+            Download one `.apk` below on your phone and open it to install:
+            - **arm64**: almost every phone. Pick this if unsure.
+            - **arm32**: older or low-end phones, if arm64 says "App not installed".
+            - **x86_64**: emulators and a few tablets.
+
+            The app also offers new versions itself (About → Check for updates).
+          files: ${{ github.workspace }}/apks/*.apk
