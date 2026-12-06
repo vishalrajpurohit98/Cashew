@@ -4,7 +4,6 @@ import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/addWalletPage.dart';
 import 'package:budget/pages/editBudgetLimitsPage.dart';
 import 'package:budget/pages/editBudgetPage.dart';
-import 'package:budget/pages/premiumPage.dart';
 import 'package:budget/pages/settingsPage.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -31,7 +30,6 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/showDatePicker.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -332,26 +330,13 @@ class _AddBudgetPageState extends State<AddBudgetPage> {
     super.initState();
     Future.delayed(Duration.zero, () async {
       if (widget.budget == null) {
-        bool result = await premiumPopupBudgets(context);
-        if (result == true && widget.isAddedOnlyBudget != true) {
-          dynamic result = await openBottomSheet(
+        if (widget.isAddedOnlyBudget != true) {
+          await openBottomSheet(
             context,
             fullSnap: false,
             SelectBudgetTypePopup(setBudgetType: setSelectedBudgetType),
           );
-          // if (result == "All Transactions") {
-          //   await openBottomSheet(
-          //     context,
-          //     fullSnap: false,
-          //     ViewBudgetTransactionFilterInfo(
-          //       isIncomeBudget: selectedIncome,
-          //       selectedBudgetFilters: selectedBudgetTransactionFilters,
-          //       setSelectedBudgetFilters: setSelectedBudgetFilters,
-          //       popOnDefault: true,
-          //     ),
-          //   );
-          // }
-          dynamic result2 = await openBottomSheet(
+          await openBottomSheet(
             context,
             fullSnap: false,
             SelectBudgetIncomeTypePopup(setBudgetIncome: setSelectedIncome),

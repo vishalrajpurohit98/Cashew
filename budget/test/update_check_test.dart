@@ -62,4 +62,32 @@ void main() {
     // Unknown build: never nag
     expect(isUpdateNewer(update, buildNumber: 0, builtAt: 0), false);
   });
+
+  test("reads the release notes", () {
+    String body = """## What's new
+
+<!-- notes -->
+- **Clean up Google code, per-chip APKs**
+  - One APK per chip type (`arm64`)
+  - Update check in About
+- **AI on Home**
+<!-- /notes -->
+
+## Install
+- **arm64**: almost every phone.""";
+    expect(releaseNotesFromBody(body), [
+      "• Clean up Google code, per-chip APKs",
+      "   – One APK per chip type (arm64)",
+      "   – Update check in About",
+      "• AI on Home",
+    ]);
+    expect(releaseNotesFromBody("Android app built from commit abc."), isEmpty);
+    expect(releaseNotesFromBody(null), isEmpty);
+  });
+
+  test("notes come through from the release", () {
+    String body = release().replaceFirst('"assets"',
+        '"body": "<!-- notes -->\\n- **Widget**\\n<!-- /notes -->", "assets"');
+    expect(parseLatestRelease(body)?.notes, ["• Widget"]);
+  });
 }

@@ -20,7 +20,9 @@ Each release under **Releases** has three APKs, one per phone chip type. Downloa
 - **`…-arm32.apk`**: older or low-end phones. Use it if the arm64 one says "App not installed".
 - **`…-x86_64.apk`**: emulators and a few tablets.
 
-**Updates:** once a day the app checks Releases and offers the new APK for your phone ("Update available" → **Download** → open the file → **Update**). Your data stays. You can check by hand, or turn the daily check off, in **More → About**.
+**Updates:** once a day the app checks Releases and offers the new APK for your phone ("Update available" → **Download** → open the file → **Update**). Your data stays. The popup lists what changed: GitHub Actions writes each release's "What's new" from the commit messages since the previous release (`.github/scripts/release_notes.py`). You can check by hand, or turn the daily check off, in **More → About**.
+
+**Home screen widget:** long-press your home screen → **Widgets** → Kharcha → **Spent today**. It shows today's spending and this month's (counted like the Home summary card), and its **+** opens quick add. The numbers refresh whenever the app's data changes. After midnight the widget shows nothing spent yet today until the app is opened again.
 
 > **If you have Cashew from Google Play installed:** Android will refuse to install this over it. First export your data there (**Settings → Backups → Export Cashew Data File**), uninstall it, install this build, then **Import Cashew Data File**.
 
@@ -178,6 +180,10 @@ tar -czf - keystore.jks key.properties | base64 -w 0 > SIGNING_KEY.txt     # mac
 - When two devices changed the same item, the most recent change wins. This is the merge logic of the original app, unchanged.
 - The app remembers which Firebase project to use on the device. **More → Sync → Disconnect from this project** forgets it without deleting anything.
 
+### Privacy of AI keys
+
+Your Groq, Gemini or OpenRouter key is stored only on the device, outside the app's settings. It is never in the synced database, in backup files or in exports. As a safety net, any setting whose name looks like a secret (API key, token, password, secret) is also left out of backups (`settingsJsonForBackup` in `lib/struct/settings.dart`), and `test/ai_keys_local_test.dart` checks both. On a new phone, enter the key again in the AI settings.
+
 ### What was removed or hidden
 
 These depended on the original developer's Google and Firebase projects and cannot work in a build signed with your key:
@@ -188,6 +194,8 @@ These depended on the original developer's Google and Firebase projects and cann
 - In-app feedback to the developer, including "Suggest an icon"
 
 The cleanup update deleted this code outright, together with the `google_sign_in`, `googleapis` and `in_app_review` packages, the old changelog, Cashew's leftover template test and about 240 unused texts in every language. The few pieces Firebase sync uses were moved to `lib/struct/syncLogs.dart`, and the database-recovery popup to `lib/widgets/databaseRecovery.dart`.
+
+A later pass removed what nothing could reach any more: the "Pro" stand-ins (every feature is simply on), six unused widget files and about twenty unused helper functions.
 
 Texts live in `budget/assets/translations/translations.csv`. After editing it, run `python3 generate-translations.py` in that folder to rebuild `generated/*.json`. The script used to download the original developer's Google Sheet; it now only reads the local file.
 

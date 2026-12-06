@@ -1,6 +1,5 @@
 import 'package:budget/struct/syncPending.dart';
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:budget/database/tables.dart' hide Transaction;
 import 'package:budget/firebase_options.dart';

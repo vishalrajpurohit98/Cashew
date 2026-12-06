@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:budget/database/tables.dart';
-import 'package:budget/struct/creditCardBilling.dart';
 import 'package:budget/struct/creditCards.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/struct/databaseGlobal.dart';

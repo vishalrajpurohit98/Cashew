@@ -28,21 +28,6 @@ class CategoryTotalDetailed {
   TransactionCategory categoryDetails;
 }
 
-Future<List<CategoryTotalDetailed>> getCategoryDetails(
-    List<CategoryTotal> data) async {
-  List<CategoryTotalDetailed> output = [];
-  for (CategoryTotal element in data) {
-    output.add(
-      CategoryTotalDetailed(
-        element.categoryPk,
-        element.total,
-        await database.getCategoryInstance(element.categoryPk),
-      ),
-    );
-  }
-  return output;
-}
-
 class EmptyPieChart extends StatelessWidget {
   const EmptyPieChart({super.key});
 

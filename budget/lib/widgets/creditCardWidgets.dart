@@ -90,32 +90,6 @@ class _CreditCardSummaryState extends State<CreditCardSummary> {
     );
   }
 
-  Widget _stat(BuildContext context, String label, String value,
-      {Color? color}) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextFont(
-            text: label,
-            fontSize: 13,
-            textColor: getColor(context, "textLight"),
-          ),
-          SizedBox(height: 2),
-          TextFont(
-            text: value,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            textColor: color,
-            maxLines: 1,
-            autoSizeText: true,
-            minFontSize: 10,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildCard(BuildContext context, CreditCardStatus status) {
     ColorScheme scheme = Theme.of(context).colorScheme;
     Color base = HexColor(card.colour, defaultColor: scheme.primary);

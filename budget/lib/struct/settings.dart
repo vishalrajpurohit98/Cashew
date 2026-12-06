@@ -384,9 +384,33 @@ Future<void> resetLanguageToSystem(BuildContext context) async {
   );
 }
 
+/// Settings as they go into backup files and the synced database: anything
+/// that looks like a secret (AI keys, tokens, passwords) is left out, so it
+/// stays on this device. AI keys are stored outside these settings anyway
+/// (see AiSettings); this is a safety net.
+String settingsJsonForBackup(String settingsJson) {
+  try {
+    Map<String, dynamic> settings = json.decode(settingsJson);
+    settings.removeWhere((key, value) => isSecretSettingKey(key));
+    return json.encode(settings);
+  } catch (e) {
+    return settingsJson;
+  }
+}
+
+bool isSecretSettingKey(String key) {
+  String k = key.toLowerCase();
+  return k.contains("apikey") ||
+      k.contains("api_key") ||
+      k.contains("secret") ||
+      k.contains("token") ||
+      k.contains("password");
+}
+
 // Backup user settings by creating an entry in the db
 Future backupSettings() async {
-  String userSettings = sharedPreferences.getString('userSettings') ?? "";
+  String userSettings =
+      settingsJsonForBackup(sharedPreferences.getString('userSettings') ?? "");
   if (userSettings == "") throw ("No settings stored");
   await database.createOrUpdateSettings(
     AppSetting(

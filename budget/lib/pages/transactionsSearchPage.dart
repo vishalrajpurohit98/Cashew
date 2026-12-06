@@ -24,10 +24,6 @@ import 'package:provider/provider.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/widgets/framework/popupFramework.dart';
 
-int roundToNearestNextFifthYear(int year) {
-  return (((year + 5) / 5).ceil()) * 5;
-}
-
 class TransactionsSearchPage extends StatefulWidget {
   const TransactionsSearchPage({this.initialFilters, Key? key})
       : super(key: key);

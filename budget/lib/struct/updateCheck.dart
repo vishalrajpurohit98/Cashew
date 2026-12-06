@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:budget/colors.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/navigationFramework.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:budget/widgets/globalSnackbar.dart';
 import 'package:budget/widgets/openSnackbar.dart';
+import 'package:budget/widgets/textWidgets.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +35,7 @@ class AvailableUpdate {
     required this.published,
     this.apkUrl,
     this.apkName,
+    this.notes = const [],
   });
   final int build;
   final String title;
@@ -40,6 +43,33 @@ class AvailableUpdate {
   final DateTime published;
   final String? apkUrl;
   final String? apkName;
+
+  /// What changed, one line each (see releaseNotesFromBody)
+  final List<String> notes;
+}
+
+/// The "What's new" lines that GitHub Actions writes between
+/// <!-- notes --> markers (.github/scripts/release_notes.py), as plain
+/// text: "• Change" for each update, "   – detail" under it. Markdown bold
+/// and code marks are removed. Empty if the release has no notes.
+List<String> releaseNotesFromBody(String? body) {
+  if (body == null) return [];
+  int start = body.indexOf("<!-- notes -->");
+  int end = body.indexOf("<!-- /notes -->");
+  if (start == -1 || end == -1 || end < start) return [];
+  List<String> lines = [];
+  for (String line
+      in body.substring(start + "<!-- notes -->".length, end).split("\n")) {
+    String text = line.trimRight();
+    if (text.trim().isEmpty) continue;
+    bool detail = text.startsWith("  ");
+    text = text.trim();
+    if (text.startsWith("- ")) text = text.substring(2);
+    text = text.replaceAll("**", "").replaceAll("`", "").trim();
+    if (text.isEmpty) continue;
+    lines.add(detail ? "   – " + text : "• " + text);
+  }
+  return lines;
 }
 
 /// Our APK names end in -arm64.apk, -arm32.apk or -x86_64.apk
@@ -103,6 +133,7 @@ AvailableUpdate? parseLatestRelease(String body,
           DateTime.tryParse(release["published_at"] ?? "") ?? DateTime(0),
       apkUrl: chosen?["browser_download_url"],
       apkName: chosen?["name"],
+      notes: releaseNotesFromBody(release["body"]),
     );
   } catch (e) {
     print("Reading the latest release: " + e.toString());
@@ -222,7 +253,47 @@ Future<void> checkForUpdate({bool manual = false}) async {
     description: found.title +
         " is ready (you have " +
         thisAppBuildLabel() +
-        ").\n\nTap Download, then open the downloaded file and choose Update. Your data stays as it is.",
+        "). Tap Download, then open the file and choose Update. Your data stays as it is.",
+    descriptionWidget: found.notes.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(top: 12),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: 260),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: getColor(context, "lightDarkAccent"),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsetsDirectional.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextFont(
+                        text: "What's new",
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      SizedBox(height: 6),
+                      for (String line in found.notes)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(bottom: 4),
+                          child: TextFont(
+                            text: line,
+                            fontSize: line.startsWith("•") ? 14 : 13,
+                            fontWeight: line.startsWith("•")
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            maxLines: 6,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
     onSubmitLabel: "Download",
     onSubmit: () {
       popRoute(context);

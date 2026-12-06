@@ -130,13 +130,6 @@ String convertToPercent(double amount,
   return absoluteZeroString(roundedAmount) + "%";
 }
 
-String removeLastCharacter(String text) {
-  if (text.isEmpty) {
-    return text;
-  }
-  return text.substring(0, text.length - 1);
-}
-
 int countDecimalDigits(String value) {
   int decimalIndex = value.indexOf('.');
   if (decimalIndex == -1) {
@@ -723,12 +716,6 @@ double getPercentBetweenDates(DateTimeRange timeRange, DateTime currentTime) {
   return percent * 100;
 }
 
-int daysBetween(DateTime from, DateTime to) {
-  from = DateTime(from.year, from.month, from.day);
-  to = DateTime(to.year, to.month, to.day + 1);
-  return (to.difference(from).inHours / 24).round();
-}
-
 String getWelcomeMessage() {
   int h24 = DateTime.now().hour;
   List<String> greetings = [
@@ -885,29 +872,10 @@ List<BoxShadow> boxShadowSharp(context) {
   ];
 }
 
-List<BoxShadow> boxShadowCategoryPercent(context) {
-  if (appStateSettings["disableShadows"] == true) return [];
-  return [
-    BoxShadow(
-      color: getColor(context, "shadowColor").withOpacity(0.4),
-      blurRadius: 3,
-      offset: Offset(0, 0),
-      spreadRadius: 2,
-    ),
-  ];
-}
-
 List<BoxShadow>? boxShadowCheck(list) {
   if (appStateSettings["disableShadows"] == true) return null;
   if (appStateSettings["batterySaver"]) return null;
   return list;
-}
-
-String pluralString(bool condition, String string) {
-  if (condition)
-    return string;
-  else
-    return string + "s";
 }
 
 // String? getOSInsideWeb() {
@@ -958,14 +926,6 @@ void restartAppPopup(context,
       PageNavigationFramework.changePage(context, 0, switchNavbar: true);
     });
   }
-}
-
-String filterEmailTitle(string) {
-  // Remove store number (everything past the last '#' symbol)
-  int position = string.lastIndexOf('#');
-  String title = (position != -1) ? string.substring(0, position) : string;
-  title = title.trim();
-  return title;
 }
 
 class CustomMaterialPageRoute extends MaterialPageRoute {
@@ -1085,13 +1045,6 @@ String getMemberNickname(member) {
   }
 }
 
-bool isNumber(dynamic value) {
-  if (value == null) {
-    return false;
-  }
-  return num.tryParse(value.toString()) != null;
-}
-
 bool getIsKeyboardOpen(context) {
   return EdgeInsetsDirectional.zero !=
       EdgeInsets.fromViewPadding(
@@ -1102,10 +1055,6 @@ double getKeyboardHeight(context) {
   return EdgeInsets.fromViewPadding(
           View.of(context).viewInsets, View.of(context).devicePixelRatio)
       .bottom;
-}
-
-double getKeyboardHeightForceBuild(context) {
-  return MediaQuery.of(context).viewInsets.bottom;
 }
 
 Future<String> getDeviceInfo() async {
@@ -1364,12 +1313,6 @@ T? nullIfIndexOutOfRange<T>(List<T> list, int index) {
   } else {
     return list[index];
   }
-}
-
-double getDeviceAspectRatio(BuildContext context) {
-  Size size = MediaQuery.sizeOf(context);
-  final double aspectRatio = size.height / size.width;
-  return aspectRatio;
 }
 
 Future<int?> getAndroidVersion() async {

@@ -6,7 +6,11 @@ import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/currencyFunctions.dart';
+import 'package:budget/struct/periodSpending.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/widgets/quickAddSheet.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:budget/widgets/openBottomSheet.dart';
 import 'package:budget/widgets/openPopup.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -60,7 +64,21 @@ class _CheckWidgetLaunchState extends State<CheckWidgetLaunch> {
     if (!widgetActionThrottler.canProceed()) return;
 
     String widgetPayload = (uri ?? "").toString();
-    if (widgetPayload == "addTransactionWidget") {
+    if (widgetPayload == "quickAddWidget") {
+      // The "Spent today" widget's + button: the same as + in the app
+      Future.delayed(Duration(milliseconds: 50), () {
+        if (appStateSettings["quickAddFromPlus"] == false) {
+          pushRoute(
+            context,
+            AddTransactionPage(
+              routesToPopAfterDelete: RoutesToPopAfterDelete.None,
+            ),
+          );
+        } else {
+          openQuickAddSheet(context);
+        }
+      });
+    } else if (widgetPayload == "addTransactionWidget") {
       // Add a delay so the keyboard can focus
       Future.delayed(Duration(milliseconds: 50), () {
         pushRoute(
@@ -161,6 +179,9 @@ Future updateWidgetColorsAndText(BuildContext context) async {
     await HomeWidget.updateWidget(
       name: 'VoiceWidgetProvider',
     );
+    await HomeWidget.updateWidget(
+      name: 'TodaySpendingWidgetProvider',
+    );
   });
 
   return;
@@ -181,6 +202,15 @@ class RenderHomePageWidgetsState extends State<RenderHomePageWidgets> {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        TodaySpendingWidgetData(),
+        netWorthWidgetData(context),
+      ],
+    );
+  }
+
+  Widget netWorthWidgetData(BuildContext context) {
     return StreamBuilder<List<TransactionWallet>>(
       stream: database.getAllPinnedWallets(HomePageWidgetDisplay.NetWorth).$1,
       builder: (context, snapshot) {
@@ -230,6 +260,97 @@ class RenderHomePageWidgetsState extends State<RenderHomePageWidgets> {
             },
           ),
         );
+      },
+    );
+  }
+}
+
+/// Keeps the "Spent today" home screen widget up to date: today's spending
+/// and this month's, counted the same way as the Home summary card
+/// (expenses in the main currency, not loans or transfers).
+class TodaySpendingWidgetData extends StatefulWidget {
+  const TodaySpendingWidgetData({super.key});
+
+  @override
+  State<TodaySpendingWidgetData> createState() =>
+      _TodaySpendingWidgetDataState();
+}
+
+class _TodaySpendingWidgetDataState extends State<TodaySpendingWidgetData> {
+  Stream<List<Transaction>>? stream;
+  String? streamMonth;
+  String lastSaved = "";
+
+  String dayKey(DateTime d) =>
+      d.year.toString() +
+      "-" +
+      d.month.toString().padLeft(2, "0") +
+      "-" +
+      d.day.toString().padLeft(2, "0");
+
+  Future<void> save(
+      AllWallets allWallets, List<Transaction> transactions) async {
+    DateTime now = DateTime.now();
+    List<SpendItem> items = [
+      for (Transaction t in transactions)
+        if (t.objectiveLoanFk == null &&
+            t.type != TransactionSpecialType.credit &&
+            t.type != TransactionSpecialType.debt)
+          SpendItem(
+            date: t.dateCreated,
+            amount: t.amount.abs() *
+                amountRatioToPrimaryCurrencyGivenPk(allWallets, t.walletFk),
+            categoryPk: t.categoryFk,
+          )
+    ];
+    PeriodSpending today = summarisePeriod(items, SpendPeriod.today, now);
+    PeriodSpending month = summarisePeriod(items, SpendPeriod.month, now);
+    String monthText = convertToMoney(allWallets, month.total) + " this month";
+    String subtitle = (today.count == 0
+            ? "Nothing yet today"
+            : today.count.toString() +
+                (today.count == 1 ? " expense" : " expenses")) +
+        " · " +
+        monthText;
+    Map<String, String> data = {
+      "todaySpendingDay": dayKey(now),
+      "todaySpendingMonth": dayKey(now).substring(0, 7),
+      "todaySpendingAmount": convertToMoney(allWallets, today.total),
+      "todaySpendingZero": convertToMoney(allWallets, 0),
+      "todaySpendingSubtitle": subtitle,
+      "todaySpendingMonthText": monthText,
+      "todaySpendingLabel": "Spent today",
+    };
+    String key = data.values.join("|");
+    if (key == lastSaved) return;
+    lastSaved = key;
+    for (MapEntry<String, String> entry in data.entries)
+      await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
+    await HomeWidget.updateWidget(name: 'TodaySpendingWidgetProvider');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    AllWallets allWallets = Provider.of<AllWallets>(context);
+    DateTime now = DateTime.now();
+    String month = dayKey(now).substring(0, 7);
+    if (stream == null || streamMonth != month) {
+      streamMonth = month;
+      stream = (database.select(database.transactions)
+            ..where((t) =>
+                t.paid.equals(true) &
+                t.income.equals(false) &
+                t.categoryFk.equals("0").not() &
+                t.dateCreated
+                    .isBiggerOrEqualValue(DateTime(now.year, now.month, 1))))
+          .watch();
+    }
+    return StreamBuilder<List<Transaction>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        if (snapshot.hasData)
+          Future.delayed(Duration.zero, () => save(allWallets, snapshot.data!));
+        return const SizedBox.shrink();
       },
     );
   }

@@ -112,8 +112,6 @@ bool isFilterSelectedWithDefaults(
   }
 }
 
-enum ThemeSetting { dark, light }
-
 enum MethodAdded {
   email,
   shared,
@@ -3560,7 +3558,6 @@ class FinanceDatabase extends _$FinanceDatabase {
             );
           }
         }
-
       } else {
         if (transaction.sharedStatus == null &&
             originalTransaction != null &&
