@@ -8,6 +8,9 @@ import 'package:budget/pages/editAssociatedTitlesPage.dart';
 import 'package:budget/struct/paymentCapture/captureParser.dart';
 import 'package:budget/struct/paymentCapture/paymentCapture.dart';
 import 'package:budget/struct/settings.dart';
+import 'package:budget/widgets/navigationFramework.dart';
+import 'package:budget/widgets/openBottomSheet.dart';
+import 'package:budget/widgets/framework/popupFramework.dart';
 import 'package:budget/widgets/button.dart';
 import 'package:budget/widgets/categoryIcon.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
@@ -24,6 +27,75 @@ import 'package:provider/provider.dart';
 
 IconData _icon(IconData outlined, IconData rounded) =>
     appStateSettings["outlinedIcons"] ? outlined : rounded;
+
+bool _reviewPageOpen = false;
+
+/// Opens the review page, unless it is already on screen
+void openDetectedPaymentsPage(BuildContext context) {
+  if (_reviewPageOpen) return;
+  pushRoute(context, DetectedPaymentsPage());
+}
+
+/// A payment arrived while the app is open: ask about it right away. One
+/// payment gets a popup to add or ignore it; several open the review page.
+Future<void> offerDetectedPayments(List<DetectedPayment> found) async {
+  BuildContext? context = navigatorKey.currentContext;
+  if (context == null || found.isEmpty || _reviewPageOpen) return;
+  if (found.length > 1) {
+    openDetectedPaymentsPage(context);
+    return;
+  }
+  await openBottomSheet(
+    context,
+    PopupFramework(
+      title: "Payment detected",
+      subtitle: "Add it to Kharcha?",
+      child: _PopupPayment(payment: found.first),
+    ),
+  );
+}
+
+/// The payment card in a popup, which closes once the payment is added or
+/// ignored
+class _PopupPayment extends StatefulWidget {
+  const _PopupPayment({required this.payment});
+  final DetectedPayment payment;
+
+  @override
+  State<_PopupPayment> createState() => _PopupPaymentState();
+}
+
+class _PopupPaymentState extends State<_PopupPayment> {
+  bool closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    pendingPayments.addListener(check);
+  }
+
+  @override
+  void dispose() {
+    pendingPayments.removeListener(check);
+    super.dispose();
+  }
+
+  void check() {
+    if (closed || !mounted) return;
+    if (!pendingPayments.value.any((p) => p.id == widget.payment.id)) {
+      closed = true;
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _DetectedPaymentCard(
+      payment: widget.payment,
+      onChanged: (_) {},
+    );
+  }
+}
 
 class DetectedPaymentsPage extends StatefulWidget {
   const DetectedPaymentsPage({super.key});
@@ -43,6 +115,7 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
   @override
   void initState() {
     super.initState();
+    _reviewPageOpen = true;
     WidgetsBinding.instance.addObserver(this);
     refreshAccess();
     scan();
@@ -50,6 +123,7 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
 
   @override
   void dispose() {
+    _reviewPageOpen = false;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -143,6 +217,7 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
               }
             }
             await updateSettings("captureSms", value, updateGlobalState: false);
+            await syncCaptureOptions();
             await refreshAccess();
             if (value) scan();
           },
@@ -161,6 +236,19 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
             if (value && !notificationsAllowed)
               await openNotificationAccessSettings();
             setState(() {});
+          },
+        ),
+        SettingsContainerSwitch(
+          title: "Ask me right away",
+          description:
+              "A popup when the app is open, otherwise a notification with Review and Ignore",
+          icon: _icon(
+              Icons.notification_add_outlined, Icons.notification_add_rounded),
+          initialValue: captureAlertsEnabled,
+          onSwitched: (value) async {
+            await updateSettings("captureAlerts", value,
+                updateGlobalState: false);
+            await syncCaptureOptions();
           },
         ),
         Padding(

@@ -25,6 +25,7 @@ import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
 import 'package:budget/pages/notificationsPage.dart';
+import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/widgets/switchablePages.dart';
 import 'package:budget/widgets/importDB.dart';
 import 'package:budget/widgets/navigationFramework.dart';
@@ -44,6 +45,7 @@ import 'package:budget/widgets/textWidgets.dart';
 import 'package:budget/widgets/util/checkWidgetLaunch.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:budget/main.dart';
 import 'package:flutter/services.dart';
@@ -149,6 +151,7 @@ class MorePages extends StatelessWidget {
                 child: SettingsContainerOpenPage(
                   openPage: AboutPage(),
                   title: "about-app".tr(namedArgs: {"app": globalAppName}),
+                  description: kIsWeb ? null : "Version, check for updates",
                   icon: navBarIconsData["about"]!.iconData,
                   isOutlined: true,
                 ),
@@ -507,6 +510,16 @@ class SettingsPageContent extends StatelessWidget {
         ),
 
         SettingsHeader(title: "Data"),
+
+        if (!kIsWeb)
+          SettingsContainer(
+            title: "Check for updates",
+            description: "You have " + thisAppBuildLabel(),
+            icon: appStateSettings["outlinedIcons"]
+                ? Icons.system_update_outlined
+                : Icons.system_update_rounded,
+            onTap: () => checkForUpdate(manual: true),
+          ),
 
         ExportCSV(),
 

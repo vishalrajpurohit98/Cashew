@@ -20,7 +20,7 @@ Each release under **Releases** has three APKs, one per phone chip type. Downloa
 - **`…-arm32.apk`**: older or low-end phones. Use it if the arm64 one says "App not installed".
 - **`…-x86_64.apk`**: emulators and a few tablets.
 
-**Updates:** once a day the app checks Releases and offers the new APK for your phone ("Update available" → **Download** → open the file → **Update**). Your data stays. The popup lists what changed: GitHub Actions writes each release's "What's new" from the commit messages since the previous release (`.github/scripts/release_notes.py`). You can check by hand, or turn the daily check off, in **More → About**.
+**Updates:** once a day the app checks Releases and offers the new APK for your phone ("Update available" → **Download** → open the file → **Update**). Your data stays. The popup lists what changed: GitHub Actions writes each release's "What's new" from the commit messages since the previous release (`.github/scripts/release_notes.py`). You can check by hand in **Settings → Data → Check for updates** or **More → About Kharcha**, and turn the daily check off in About. The popup only appears when a release newer than the installed app exists.
 
 **Home screen widget:** long-press your home screen → **Widgets** → Kharcha → **Spent today**. It shows today's spending and this month's (counted like the Home summary card), and its **+** opens quick add. The numbers refresh whenever the app's data changes. After midnight the widget shows nothing spent yet today until the app is opened again.
 
@@ -120,6 +120,12 @@ Your key stays on the phone and is not synced. What you type or say, and your ca
 - **Ask AI:** long-press a transaction → ⋮ → **Ask AI**, pick a question or type your own.
 - **Card limit warning:** a notification when a credit card passes 80%, 90% and 100% of its limit (in the browser, a message in the app).
 - **Auto-capture payments (Android):** **Settings → Auto-capture payments**. Turn on **Bank SMS** (allow SMS access) and/or **UPI app notifications** (turn on "Kharcha payment capture" in the list that opens). Payments from Kotak, HDFC, SBI, ICICI, Axis and other bank SMS, and from Google Pay, PhonePe, Paytm, BHIM, CRED and bank apps, appear on the Home card as "payments found" for you to add or dismiss. Nothing is sent anywhere. If Android says it's a *restricted setting*, open Android Settings → Apps → Kharcha → ⋮ → **Allow restricted settings** first.
+
+  **You're asked about each payment as it happens** (switch: **Ask me right away**, on by default):
+  - App open: a "Payment detected" popup with the suggested title, category and account. **Add** saves it; **Ignore** drops it.
+  - App closed or in the background: a notification such as "₹450 payment detected · From PhonePe" with **Review** (opens it in Kharcha) and **Ignore**. This needs notifications allowed for Kharcha.
+  - Bank SMS are caught the moment they arrive. This uses the "receive SMS" permission, which Android grants along with SMS access. The same SMS read later from the inbox isn't offered twice.
+  - OTPs and offers that only mention an amount don't raise alerts.
 - **Auto-category rules:** **Settings → Auto-category rules** (the app's saved titles): "Zomato" → Dining. They're used for captured payments, quick add (typing a title picks the category) and the AI. When adding a captured payment you can tick "Always use … for …" to save a rule.
 - **Split with friends:** **Settings → Bill Splitter** splits a bill; each person's share is tracked under **Loans**. Open a loan where someone owes you and tap the chat icon to **remind them on WhatsApp** (optionally with your UPI ID).
 - **Tax saver:** **Settings → Tax saver** shows how much of each limit you've used this tax year: Section 123 (was 80C, ₹1.5 lakh), Section 124 (was 80CCD(1B), NPS ₹50,000) and Section 126 (was 80D, health insurance). Choose which categories count, or add #80C / #80D / #NPS to a transaction's note. These deductions only apply under the old tax regime.

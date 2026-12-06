@@ -1,5 +1,6 @@
 import 'package:budget/struct/firebaseSync.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
+import 'package:budget/pages/detectedPaymentsPage.dart';
 import 'package:budget/struct/simplify2.dart';
 import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/struct/syncPending.dart';
@@ -405,6 +406,7 @@ class PageNavigationFrameworkState extends State<PageNavigationFramework> {
       // Changes are tracked; they sync automatically (see syncPending.dart)
       startTrackingSyncPending();
       startCardLimitAlerts();
+      onPaymentsCaptured = offerDetectedPayments;
       startPaymentCapture();
       applySimplify2();
       Future.delayed(Duration(seconds: 8), () => checkForUpdate());

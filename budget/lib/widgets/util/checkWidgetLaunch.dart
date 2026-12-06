@@ -3,6 +3,7 @@ import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
+import 'package:budget/pages/detectedPaymentsPage.dart';
 import 'package:budget/pages/transactionFilters.dart';
 import 'package:budget/pages/walletDetailsPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -64,7 +65,12 @@ class _CheckWidgetLaunchState extends State<CheckWidgetLaunch> {
     if (!widgetActionThrottler.canProceed()) return;
 
     String widgetPayload = (uri ?? "").toString();
-    if (widgetPayload == "quickAddWidget") {
+    if (widgetPayload == "reviewPayments") {
+      // "Payment detected" notification: Review, or a tap on it
+      Future.delayed(Duration(milliseconds: 50), () {
+        openDetectedPaymentsPage(context);
+      });
+    } else if (widgetPayload == "quickAddWidget") {
       // The "Spent today" widget's + button: the same as + in the app
       Future.delayed(Duration(milliseconds: 50), () {
         if (appStateSettings["quickAddFromPlus"] == false) {

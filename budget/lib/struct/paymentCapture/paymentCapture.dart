@@ -89,6 +89,36 @@ void _remember(Iterable<String> ids) {
 
 bool _scanning = false;
 
+/// Payments found by the latest scan (for the "payment detected" popup)
+List<DetectedPayment> lastFoundPayments = [];
+
+/// The same id for an SMS whether it was caught as it arrived or read from
+/// the inbox later, so it is offered once (FNV-1a of the text)
+String smsId(String body) {
+  int hash = 0x811c9dc5;
+  for (int unit in body.trim().codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x01000193) & 0xffffffff;
+  }
+  return "sms:" + hash.toRadixString(16);
+}
+
+bool get captureAlertsEnabled => appStateSettings["captureAlerts"] != false;
+
+/// Tells the Android side what to do as payments arrive: alert, and whether
+/// to catch bank SMS live
+Future<void> syncCaptureOptions() async {
+  if (!paymentCaptureSupported) return;
+  try {
+    await _channel.invokeMethod("setCaptureOptions", {
+      "alerts": captureAlertsEnabled,
+      "smsLive": captureSmsEnabled,
+    });
+  } catch (e) {
+    print("Capture options: " + e.toString());
+  }
+}
+
 /// Looks for new payments; returns how many new ones were found
 Future<int> scanForPayments() async {
   if (!paymentCaptureSupported || _scanning) return 0;
@@ -108,7 +138,7 @@ Future<int> scanForPayments() async {
           [];
       for (dynamic message in messages) {
         Map map = Map.from(message);
-        String id = "sms:" + map["id"].toString();
+        String id = smsId(map["body"] ?? "");
         if (seen.contains(id)) continue;
         scannedIds.add(id);
         if (!looksLikeBankSender(map["address"] ?? "")) continue;
@@ -123,20 +153,28 @@ Future<int> scanForPayments() async {
       sharedPreferences.setInt("captureLastSms", now);
     }
 
-    if (captureNotificationsEnabled) {
+    // Live SMS are saved in the same file as notifications
+    if (captureNotificationsEnabled || captureSmsEnabled) {
       List<dynamic> lines =
           await _channel.invokeMethod<List<dynamic>>("readNotifications") ?? [];
       for (dynamic line in lines) {
         try {
           Map<String, dynamic> item = jsonDecode(line.toString());
-          String id = "n:" + (item["key"] ?? "").toString();
+          // A bank SMS caught as it arrived (SmsCaptureReceiver)
+          bool isSms = item["app"] == "sms";
+          if (isSms ? !captureSmsEnabled : !captureNotificationsEnabled)
+            continue;
+          String id = isSms
+              ? smsId(item["text"] ?? "")
+              : "n:" + (item["key"] ?? "").toString();
           if (seen.contains(id)) continue;
           scannedIds.add(id);
           DetectedPayment? payment = parsePaymentMessage(
-            title: item["title"] ?? "",
+            title: isSms ? "" : item["title"] ?? "",
             text: item["text"] ?? "",
             time: DateTime.fromMillisecondsSinceEpoch(item["time"]),
-            source: captureAppNames[item["app"]] ?? "Payment app",
+            source:
+                isSms ? "SMS" : captureAppNames[item["app"]] ?? "Payment app",
             id: id,
           );
           if (payment != null) found.add(payment);
@@ -146,12 +184,18 @@ Future<int> scanForPayments() async {
     }
 
     _remember(scannedIds);
+    // They're in the app now: clear their "payment detected" notifications
+    _channel.invokeMethod("cancelPaymentAlerts").catchError((_) {});
+    _channel.invokeMethod("readIgnored").catchError((_) {});
+    lastFoundPayments = [];
     if (found.isEmpty) return 0;
-    int before = pendingPayments.value.length;
+    Set<String> before = pendingPayments.value.map((p) => p.id).toSet();
     pendingPayments.value =
         mergeDuplicates([...pendingPayments.value, ...found]);
     _savePending();
-    return pendingPayments.value.length - before;
+    lastFoundPayments =
+        pendingPayments.value.where((p) => !before.contains(p.id)).toList();
+    return lastFoundPayments.length;
   } catch (e) {
     print("Payment scan failed: " + e.toString());
     return 0;
@@ -170,9 +214,19 @@ class _ResumeWatcher with WidgetsBindingObserver {
 _ResumeWatcher? _watcher;
 
 /// Loads waiting payments and scans now and whenever the app is reopened
+/// Called by MainActivity when a payment arrives while the app is open
+Future<void> Function(List<DetectedPayment> found)? onPaymentsCaptured;
+
 void startPaymentCapture() {
   if (!paymentCaptureSupported) return;
   _loadPending();
+  syncCaptureOptions();
+  _channel.setMethodCallHandler((call) async {
+    if (call.method == "captured") {
+      int count = await scanForPayments();
+      if (count > 0) await onPaymentsCaptured?.call(lastFoundPayments);
+    }
+  });
   if (_watcher == null) {
     _watcher = _ResumeWatcher();
     WidgetsBinding.instance.addObserver(_watcher!);
@@ -188,7 +242,10 @@ Future<bool> addMessageForReview(String text, {DateTime? time}) async {
     text: text,
     time: time ?? DateTime.now(),
     source: "Shared message",
-    id: "link:" + text.hashCode.toString() + ":" + (time ?? DateTime.now()).millisecondsSinceEpoch.toString(),
+    id: "link:" +
+        text.hashCode.toString() +
+        ":" +
+        (time ?? DateTime.now()).millisecondsSinceEpoch.toString(),
   );
   if (payment == null) return false;
   pendingPayments.value = mergeDuplicates([...pendingPayments.value, payment]);
