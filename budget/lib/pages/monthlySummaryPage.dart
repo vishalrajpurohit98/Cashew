@@ -1,4 +1,7 @@
+import 'package:budget/struct/hinglish.dart';
 import 'package:budget/colors.dart';
+import 'package:budget/functions.dart';
+import 'package:budget/pages/pdfReportPage.dart';
 import 'package:budget/struct/monthlySummary.dart';
 import 'package:budget/struct/settings.dart';
 import 'package:budget/widgets/framework/pageFramework.dart';
@@ -83,7 +86,7 @@ class _MonthlySummaryPageState extends State<MonthlySummaryPage> {
     bool isCurrentMonth = month.year == DateTime.now().year &&
         month.month == DateTime.now().month;
     return PageFramework(
-      title: "Monthly summary",
+      title: hing("Monthly summary"),
       dragDownToDismiss: true,
       listWidgets: [
         Row(
@@ -244,8 +247,14 @@ class _MonthlySummaryPageState extends State<MonthlySummaryPage> {
               ),
             ),
           SizedBox(height: 10),
+          SettingsContainer(
+            title: "PDF report for " + monthName(month),
+            description: "Save or share this month as a PDF",
+            icon: Icons.picture_as_pdf_rounded,
+            onTap: () => pushRoute(context, PdfReportPage(month: month)),
+          ),
           SettingsContainerSwitch(
-            title: "Monthly summary",
+            title: hing("Monthly summary"),
             description:
                 "A notification on the 1st, and a card on Home that week",
             icon: Icons.event_note_rounded,

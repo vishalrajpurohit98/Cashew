@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'dart:async';
 
 import 'package:budget/colors.dart';
@@ -266,7 +267,7 @@ class _MutualFundsPageState extends State<MutualFundsPage> {
     String money(double value) => convertToMoney(allWallets, value);
     return PageFramework(
       dragDownToDismiss: true,
-      title: "Investments",
+      title: hing("Investments"),
       actions: [
         IconButton(
           tooltip: "Update prices",

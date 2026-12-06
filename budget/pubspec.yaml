@@ -105,6 +105,7 @@ dependencies:
   http: ^0.13.6
   speech_to_text: ^6.6.2
   flutter_tts: ^4.0.2
+  pdf: ^3.8.4
   
 # flutter pub run flutter_launcher_icons:main
 flutter_icons:

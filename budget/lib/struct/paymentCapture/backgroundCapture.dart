@@ -122,8 +122,42 @@ AndroidNotificationDetails _details({
 String _payload(Map<String, dynamic> data) =>
     jsonEncode({"kind": _payloadKind, ...data});
 
+/// "₹450 refund from Zomato" with Apply / Review / Ignore
+Future<void> _notifyRefund(DetectedPayment payment) async {
+  Transaction? original = await findRefundOriginal(payment);
+  String amount = _money(payment.amount);
+  String what = payment.kind == "cashback" ? "cashback" : "refund";
+  String who = payment.merchant ?? payment.source;
+  String body = original == null
+      ? "No matching payment found · tap to review"
+      : "Takes it off your " +
+          (original.name.trim().isEmpty ? "payment" : original.name.trim()) +
+          " payment, so it isn't counted as income";
+  await _notifications.show(
+    _notificationId(payment.id),
+    amount + " " + what + " from " + who,
+    body,
+    NotificationDetails(
+      android: _details(
+        bigText: body + "\n\n" + payment.text,
+        actions: [
+          if (original != null)
+            AndroidNotificationAction("add", "Apply",
+                showsUserInterface: false, cancelNotification: true),
+          AndroidNotificationAction("review", "Review",
+              showsUserInterface: true, cancelNotification: true),
+          AndroidNotificationAction("ignore", "Ignore",
+              showsUserInterface: false, cancelNotification: true),
+        ],
+      ),
+    ),
+    payload: _payload({"id": payment.id, "payment": payment.toJson()}),
+  );
+}
+
 /// "₹450 to Zomato" with Add / Review / Ignore
 Future<void> _notifyDetected(DetectedPayment payment) async {
+  if (payment.isRefund) return _notifyRefund(payment);
   TransactionCategory? category = await suggestCategory(payment.merchant);
   String amount = _money(payment.amount);
   String who = payment.merchant ?? payment.bank ?? payment.source;
@@ -221,6 +255,12 @@ Future<void> handlePaymentNotificationAction(
       DetectedPayment.fromJson(Map<String, dynamic>.from(data["payment"]));
   await reloadPendingPayments();
   switch (response.actionId) {
+    case "add" when payment.isRefund:
+      Transaction? original = await findRefundOriginal(payment);
+      if (original == null) return;
+      await applyRefund(payment, original);
+      await sharedPreferences.setBool("captureChangedInBackground", true);
+      break;
     case "add":
       TransactionCategory? category = await suggestCategory(payment.merchant);
       TransactionWallet? wallet = await walletForPayment(payment);

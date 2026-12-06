@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'package:budget/pages/firebaseSyncPage.dart';
 import 'package:budget/colors.dart';
 import 'package:budget/database/tables.dart' hide AppSettings;
@@ -25,7 +26,9 @@ import 'package:budget/pages/editBudgetPage.dart';
 import 'package:budget/pages/editCategoriesPage.dart';
 import 'package:budget/pages/editWalletsPage.dart';
 import 'package:budget/pages/notificationsPage.dart';
+import 'package:budget/pages/billsPage.dart';
 import 'package:budget/pages/monthlySummaryPage.dart';
+import 'package:budget/pages/pdfReportPage.dart';
 import 'package:budget/struct/updateCheck.dart';
 import 'package:budget/widgets/switchablePages.dart';
 import 'package:budget/widgets/importDB.dart';
@@ -126,7 +129,7 @@ class MorePages extends StatelessWidget {
                         ? null
                         : "settings-and-customization-description".tr(),
                     isOutlined: true,
-                    // description: "Theme, Language, CSV Import",
+                    // description: hing("Theme, Language, CSV Import"),
                     isWideOutlined: true,
                   ),
                 ),
@@ -189,7 +192,7 @@ class MorePages extends StatelessWidget {
           SettingsContainerOpenPage(
             openPage: AiAssistantPage(),
             title: "AI Assistant",
-            description: "Add transactions by typing or speaking",
+            description: hing("Add transactions by typing or speaking"),
             icon: appStateSettings["outlinedIcons"]
                 ? Icons.auto_awesome_outlined
                 : Icons.auto_awesome_rounded,
@@ -202,7 +205,7 @@ class MorePages extends StatelessWidget {
                 Expanded(
                   child: SettingsContainerOpenPage(
                     openPage: RecurringPage(),
-                    title: "Recurring",
+                    title: hing("Recurring"),
                     description: "Bills, subscriptions, scheduled",
                     icon: navBarIconsData["subscriptions"]!.iconData,
                     isOutlined: true,
@@ -211,8 +214,8 @@ class MorePages extends StatelessWidget {
                 Expanded(
                   child: SettingsContainerOpenPage(
                     openPage: GoalsAndLoansPage(),
-                    title: "Goals & loans",
-                    description: "Savings, lent, borrowed",
+                    title: hing("Goals & loans"),
+                    description: hing("Savings, lent, borrowed"),
                     icon: navBarIconsData["goals"]!.iconData,
                     isOutlined: true,
                   ),
@@ -323,7 +326,7 @@ class SettingsPageContent extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SettingsHeader(title: "Look"),
+        SettingsHeader(title: hing("Look")),
         Builder(
           builder: (context) {
             late Color? selectedColor =
@@ -345,7 +348,7 @@ class SettingsPageContent extends StatelessWidget {
                                 padding: const EdgeInsetsDirectional.only(
                                     bottom: 8.0),
                                 child: SettingsContainerSwitch(
-                                  title: "Colourful backgrounds",
+                                  title: hing("Colourful backgrounds"),
                                   onSwitched: (value) {
                                     updateSettings("materialYou", value,
                                         updateGlobalState: true);
@@ -377,7 +380,7 @@ class SettingsPageContent extends StatelessWidget {
                   ),
                 );
               },
-              title: "App colours",
+              title: hing("App colours"),
               description: appStateSettings["accentSystemColor"] == true &&
                       supportsSystemColor()
                   ? "From your wallpaper"
@@ -391,8 +394,8 @@ class SettingsPageContent extends StatelessWidget {
         ThemeSettingsDropdown(),
         IncreaseTextContrastSetting(),
         SettingsContainerDropdown(
-          title: "Icon style",
-          description: "Category icons",
+          title: hing("Icon style"),
+          description: hing("Category icons"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.category_outlined
               : Icons.category_rounded,
@@ -462,7 +465,7 @@ class SettingsPageContent extends StatelessWidget {
               : Icons.app_registration_rounded,
         ),
 
-        SettingsHeader(title: "Money tools"),
+        SettingsHeader(title: hing("Money tools")),
         // SettingsContainerOpenPage(
         //   openPage: AutoTransactionsPage(),
         //   title: "Auto Transactions",
@@ -471,15 +474,15 @@ class SettingsPageContent extends StatelessWidget {
 
         SettingsContainerOpenPage(
           openPage: DetectedPaymentsPage(),
-          title: "Auto-capture payments",
-          description: "Bank SMS and UPI app notifications",
+          title: hing("Auto-capture payments"),
+          description: hing("Bank SMS and UPI app notifications"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.sms_outlined
               : Icons.sms_rounded,
         ),
         SettingsContainerOpenPage(
           openPage: EditAssociatedTitlesPage(),
-          title: "Auto-category rules",
+          title: hing("Auto-category rules"),
           description: "Words like \"Zomato\" that pick a category",
           icon: appStateSettings["outlinedIcons"]
               ? Icons.rule_outlined
@@ -488,29 +491,43 @@ class SettingsPageContent extends StatelessWidget {
         SettingsContainerOpenPage(
           openPage: BillSplitter(),
           title: "bill-splitter".tr(),
-          description: "Split a bill; Loans then track who owes you",
+          description: hing("Split a bill; Loans then track who owes you"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.summarize_outlined
               : Icons.summarize_rounded,
         ),
         SettingsContainerOpenPage(
           openPage: TaxHelperPage(),
-          title: "Tax saver",
+          title: hing("Tax saver"),
           description: "Sections 123, 124, 126 (was 80C, 80CCD, 80D)",
           icon: appStateSettings["outlinedIcons"]
               ? Icons.receipt_long_outlined
               : Icons.receipt_long_rounded,
         ),
         SettingsContainerOpenPage(
+          openPage: BillsPage(),
+          title: "Bills",
+          description:
+              hing("Bills from SMS, with reminders before they're due"),
+          icon: Icons.receipt_rounded,
+        ),
+        SettingsContainerOpenPage(
+          openPage: PdfReportPage(),
+          title: hing("PDF report"),
+          description: hing("A month or a year to save or share"),
+          icon: Icons.picture_as_pdf_rounded,
+        ),
+        SettingsContainerOpenPage(
           openPage: MonthlySummaryPage(),
-          title: "Monthly summary",
-          description: "How each month went, compared with the one before",
+          title: hing("Monthly summary"),
+          description:
+              hing("How each month went, compared with the one before"),
           icon: Icons.event_note_rounded,
         ),
         SettingsContainerOpenPage(
           openPage: MutualFundsPage(),
-          title: "Investments",
-          description: "Mutual funds and stocks at today's prices",
+          title: hing("Investments"),
+          description: hing("Mutual funds and stocks at today's prices"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.trending_up_outlined
               : Icons.trending_up_rounded,
@@ -520,7 +537,7 @@ class SettingsPageContent extends StatelessWidget {
 
         if (!kIsWeb)
           SettingsContainer(
-            title: "Check for updates",
+            title: hing("Check for updates"),
             description: "You have " + thisAppBuildLabel(),
             icon: appStateSettings["outlinedIcons"]
                 ? Icons.system_update_outlined
@@ -539,7 +556,7 @@ class SettingsPageContent extends StatelessWidget {
         SettingsContainerOpenPage(
           openPage: FirebaseSyncPage(),
           title: "sync".tr(),
-          description: "Automatic sync with your Firebase project",
+          description: hing("Automatic sync with your Firebase project"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.sync_outlined
               : Icons.sync_rounded,
@@ -617,8 +634,8 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         OutlinedIconsSetting(),
         SettingsContainerOpenPage(
           openPage: MotionAndFontPage(),
-          title: "Motion and font",
-          description: "Font, app animations, counting numbers",
+          title: hing("Motion and font"),
+          description: hing("Font, app animations, counting numbers"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.animation_outlined
               : Icons.animation_rounded,
@@ -633,7 +650,7 @@ class MoreOptionsPagePreferences extends StatelessWidget {
               : Icons.ballot_rounded,
         ),
         SettingsContainerSwitch(
-          title: "Show all transaction types",
+          title: hing("Show all transaction types"),
           description:
               "Off: One-time, Recurring, Loan. On: also Upcoming, Subscription, Repetitive, Lent, Borrowed",
           icon: appStateSettings["outlinedIcons"]
@@ -659,7 +676,7 @@ class MoreOptionsPagePreferences extends StatelessWidget {
         Time24HourFormatSetting(),
         FirstDayOfWeekSetting(updateHomePage: true),
         SettingsContainerSwitch(
-          title: "Quick add with +",
+          title: hing("Quick add with +"),
           description:
               "Tap + for a short form; More details opens the full page",
           icon: appStateSettings["outlinedIcons"]
@@ -672,7 +689,7 @@ class MoreOptionsPagePreferences extends StatelessWidget {
           },
         ),
         SettingsContainerSwitch(
-          title: "Vibrate on save and delete",
+          title: hing("Vibrate on save and delete"),
           icon: appStateSettings["outlinedIcons"]
               ? Icons.vibration_outlined
               : Symbols.vibration_rounded,
@@ -1020,7 +1037,7 @@ class IncreaseTextContrastSetting extends StatelessWidget {
     // red/green amount colours all get stronger
     return SettingsContainerDropdown(
       title: "Contrast",
-      description: "Make text, cards and amounts stand out more",
+      description: hing("Make text, cards and amounts stand out more"),
       icon: appStateSettings["outlinedIcons"]
           ? Icons.contrast_outlined
           : Icons.contrast_rounded,
@@ -1803,7 +1820,7 @@ class MotionAndFontPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageFramework(
       dragDownToDismiss: true,
-      title: "Motion and font",
+      title: hing("Motion and font"),
       horizontalPaddingConstrained: true,
       listWidgets: [
         FontPickerSetting(),

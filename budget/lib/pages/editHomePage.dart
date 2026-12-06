@@ -199,6 +199,15 @@ class _EditHomePageState extends State<EditHomePage> {
               );
             },
           ),
+          "bills": EditHomePageItem(
+            icon: Icons.receipt_rounded,
+            name: "Bills due (from SMS)",
+            isEnabled: isHomeScreenSectionEnabled(context, "showBills"),
+            onSwitched: (value) {
+              switchHomeScreenSection(context, "showBills", value);
+            },
+            onTap: null,
+          ),
           "monthlySummary": EditHomePageItem(
             icon: Icons.event_note_rounded,
             name: "Monthly summary (first week)",

@@ -74,6 +74,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "enableGreetingMessage": true,
     "homePageOrder": [
       "summary",
+      "bills",
       "monthlySummary",
       "askAi",
       "wallets",
@@ -95,6 +96,7 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     ],
     "homePageOrderFullScreen": [
       "summary",
+      "bills",
       "monthlySummary",
       "askAi",
       "wallets",
@@ -262,6 +264,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "checkForUpdates": true,
     // Monthly summary on the 1st (notification and Home card)
     "monthlySummary": true,
+    // Bills found in SMS: reminders before the due date
+    "billReminders": true,
     "monthlySummaryDismissed": "",
     // Detected payments: popup / notification, and trusted payees
     "captureAlerts": true,
@@ -285,6 +289,8 @@ Future<Map<String, dynamic>> getDefaultPreferences() async {
     "monthlySpendingLimit": null,
     "showHomeSummary": true,
     // Optional Home cards (Edit Home)
+    "showBills": true,
+    "showBillsFullScreen": true,
     "showMonthlySummary": true,
     "showMonthlySummaryFullScreen": true,
     "showAskAi": true,

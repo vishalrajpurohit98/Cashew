@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -79,7 +80,7 @@ class _TaxHelperPageState extends State<TaxHelperPage> {
     Map<String, dynamic> settings = config;
     return PageFramework(
       dragDownToDismiss: true,
-      title: "Tax saver",
+      title: hing("Tax saver"),
       listWidgets: [
         Padding(
           padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),

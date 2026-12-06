@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addAssociatedTitlePage.dart';
@@ -67,7 +68,7 @@ class _EditAssociatedTitlesPageState extends State<EditAssociatedTitlesPage> {
         horizontalPaddingConstrained: true,
         dragDownToDismiss: true,
         dragDownToDismissEnabled: dragDownToDismissEnabled,
-        title: "Auto-category rules",
+        title: hing("Auto-category rules"),
         scrollToTopButton: true,
         floatingActionButton: AnimateFABDelayed(
           fab: AddFAB(

@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -150,8 +151,8 @@ class _HomePageSummaryState extends State<HomePageSummary> {
       context,
       fullSnap: true,
       PopupFramework(
-        title: "Monthly spending limit",
-        subtitle: "Set 0 to remove the limit",
+        title: hing("Monthly spending limit"),
+        subtitle: hing("Set 0 to remove the limit"),
         hasPadding: false,
         underTitleSpace: false,
         child: SelectAmount(
@@ -549,7 +550,7 @@ class _HomePageSummaryState extends State<HomePageSummary> {
     return Row(
       children: [
         Tooltip(
-          message: "Set monthly limit",
+          message: hing("Set monthly limit"),
           child: Tappable(
             color: Colors.transparent,
             borderRadius: 100,
@@ -599,7 +600,7 @@ class _HomePageSummaryState extends State<HomePageSummary> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextFont(
-                text: "Spent this month",
+                text: hing("Spent this month"),
                 fontSize: 13.5,
                 textColor: softTextColor(context),
               ),
@@ -694,7 +695,7 @@ class _DueRow extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.symmetric(
                           horizontal: 16, vertical: 9),
                       child: TextFont(
-                        text: "Pay",
+                        text: hing("Pay"),
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
                         textColor: urgent

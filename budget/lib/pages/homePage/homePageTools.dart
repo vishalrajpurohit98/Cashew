@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'dart:convert';
 
 import 'package:budget/colors.dart';
@@ -117,7 +118,7 @@ class HomePageAskAi extends StatelessWidget {
               SizedBox(width: 10),
               Expanded(
                 child: TextFont(
-                  text: "Ask AI, or add by typing or speaking",
+                  text: hing("Ask AI, or add by typing or speaking"),
                   fontSize: 14.5,
                   maxLines: 1,
                   textColor: scheme.onSecondaryContainer,
@@ -182,11 +183,12 @@ class _HomePageInvestmentsState extends State<HomePageInvestments> {
     return KeepAliveClientMixin(
       child: _HomeToolCard(
         icon: Icons.trending_up_rounded,
-        title: "Investments",
+        title: hing("Investments"),
         onTap: open,
         child: holdings.isEmpty
             ? TextFont(
-                text: "Track your mutual funds and stocks at today's prices",
+                text: hing(
+                    "Track your mutual funds and stocks at today's prices"),
                 fontSize: 13.5,
                 maxLines: 2,
                 textColor: softTextColor(context),
@@ -340,7 +342,7 @@ class HomePageBillSplitter extends StatelessWidget {
     return KeepAliveClientMixin(
       child: _HomeToolCard(
         icon: Icons.call_split_rounded,
-        title: "Bill splitter",
+        title: hing("Bill splitter"),
         onTap: () => pushRoute(context, BillSplitter()),
         trailing: FilledButton.tonal(
           onPressed: () => pushRoute(context, BillSplitter()),

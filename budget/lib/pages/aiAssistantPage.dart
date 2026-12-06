@@ -897,7 +897,7 @@ class _AiAssistantPageState extends State<AiAssistantPage>
   Widget _analyticsCard(AiAnalyticsAnswer answer) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 38, top: 4, bottom: 6),
-      child: _AnalyticsCard(
+      child: AiAnalyticsCard(
         answer: answer,
         card: _card,
       ),
@@ -1414,13 +1414,13 @@ class _AiAssistantPageState extends State<AiAssistantPage>
 
 // -----------------------------------------------------------------------------
 
-class _AnalyticsCard extends StatefulWidget {
-  const _AnalyticsCard({required this.answer, required this.card});
+class AiAnalyticsCard extends StatefulWidget {
+  const AiAnalyticsCard({required this.answer, required this.card});
   final AiAnalyticsAnswer answer;
   final Widget Function({required Widget child, Color? borderColor}) card;
 
   @override
-  State<_AnalyticsCard> createState() => _AnalyticsCardState();
+  State<AiAnalyticsCard> createState() => AiAnalyticsCardState();
 }
 
 // Secondary text: the app's light grey is too faint on dark backgrounds
@@ -1577,7 +1577,7 @@ class _SpendingTrend extends StatelessWidget {
   }
 }
 
-class _AnalyticsCardState extends State<_AnalyticsCard> {
+class AiAnalyticsCardState extends State<AiAnalyticsCard> {
   bool showAllRows = false;
   bool showAllPayments = false;
 

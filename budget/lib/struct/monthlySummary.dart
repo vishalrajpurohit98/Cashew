@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:budget/database/tables.dart';
 import 'package:budget/struct/aiAssistant/aiAssistant.dart';
+import 'package:budget/struct/aiAssistant/aiTransactionParser.dart';
 import 'package:budget/struct/aiAssistant/aiClient.dart';
 import 'package:budget/struct/currencyFunctions.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -289,7 +290,8 @@ class MonthSummary {
 Future<MonthSummary> monthSummary(DateTime month,
     {bool refresh = false}) async {
   MonthStats stats = await loadMonthStats(month);
-  String key = "monthlySummary_" + monthKey(month);
+  bool hinglish = AiSettings.repliesInHinglish;
+  String key = "monthlySummary_" + monthKey(month) + (hinglish ? "_hing" : "");
   if (!refresh) {
     try {
       Map<String, dynamic> saved =
@@ -308,10 +310,11 @@ Future<MonthSummary> monthSummary(DateTime month,
           AiChatMessage(
               "system",
               "You write a short monthly money summary for someone using a personal expense app in India. "
-                  "Write 3 to 4 sentences of plain text: no markdown, no lists, no greeting. "
-                  "Use only the figures given, with the ₹ sign and Indian digit grouping. "
-                  "Compare with the previous month, name the main categories and any big rise, "
-                  "and end with one short, practical suggestion. Be warm and direct, not preachy."),
+                      "Write 3 to 4 sentences of plain text: no markdown, no lists, no greeting. "
+                      "Use only the figures given, with the ₹ sign and Indian digit grouping. "
+                      "Compare with the previous month, name the main categories and any big rise, "
+                      "and end with one short, practical suggestion. Be warm and direct, not preachy." +
+                  aiLanguageInstruction(hinglish)),
           AiChatMessage("user", jsonEncode(stats.toJson())),
         ],
       );

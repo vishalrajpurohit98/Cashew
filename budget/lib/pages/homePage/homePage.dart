@@ -1,3 +1,4 @@
+import 'package:budget/pages/billsPage.dart';
 import 'package:budget/pages/homePage/homePageTools.dart';
 import 'package:budget/pages/aiAssistantPage.dart';
 import 'package:budget/database/generatePreviewData.dart';
@@ -175,6 +176,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
     Map<String, Widget?> homePageSections = {
       "summary": isHomeScreenSectionEnabled(context, "showHomeSummary")
           ? HomePageSummary()
+          : null,
+      "bills": isHomeScreenSectionEnabled(context, "showBills")
+          ? HomePageBills()
           : null,
       "monthlySummary":
           isHomeScreenSectionEnabled(context, "showMonthlySummary")

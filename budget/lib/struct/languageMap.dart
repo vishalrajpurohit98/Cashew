@@ -60,6 +60,9 @@ Map<String, Locale> supportedLocales = {
   "sk": Locale("sk"),
   "mk": Locale("mk"),
   "af": Locale("af"),
+  // Hindi words written in English letters. Kept last so a phone set to
+  // English (or English (India)) still picks plain English by default.
+  "en_Hing": Locale.fromSubtags(languageCode: "en", scriptCode: "Hing"),
 };
 
 // In Material App to debug:
@@ -90,6 +93,9 @@ class RootBundleAssetLoaderCustomLocaleLoader extends RootBundleAssetLoader {
     } else if (supportedLocales["pt_PT"] == locale ||
         appStateSettings["locale"] == "pt_PT") {
       locale = supportedLocales["pt_PT"] ?? Locale(locale.languageCode);
+    } else if (supportedLocales["en_Hing"] == locale ||
+        appStateSettings["locale"] == "en_Hing") {
+      locale = supportedLocales["en_Hing"] ?? Locale(locale.languageCode);
     } else {
       // We only support the language code right now
       // This implements EasyLocalization( useOnlyLangCode: true ... )

@@ -1,3 +1,4 @@
+import 'package:budget/pages/billsPage.dart';
 import 'package:budget/pages/detectedPaymentsPage.dart';
 import 'package:budget/pages/monthlySummaryPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
@@ -83,7 +84,11 @@ Future<bool> runNotificationPayLoads(context) async {
   print("Notification payload: " + notificationPayload.toString());
   if (kIsWeb) return false;
   if (notificationPayload == null) return false;
-  if (notificationPayload == "monthlySummary") {
+  if (notificationPayload == "bills") {
+    notificationPayload = "";
+    pushRoute(context, BillsPage());
+    return true;
+  } else if (notificationPayload == "monthlySummary") {
     notificationPayload = "";
     pushRoute(context, MonthlySummaryPage());
     return true;

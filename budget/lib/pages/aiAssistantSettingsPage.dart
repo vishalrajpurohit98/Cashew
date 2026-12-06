@@ -320,6 +320,29 @@ class _AiAssistantSettingsPageState extends State<AiAssistantSettingsPage> {
           ),
         ),
         ..._modelSection(),
+        _sectionTitle("Reply language"),
+        for (List<String> option in [
+          [
+            "auto",
+            "Same as the app",
+            "Hinglish when the app is set to Hinglish, otherwise English"
+          ],
+          ["en", "English", ""],
+          ["hinglish", "Hinglish", "\"Is mahine Zomato pe ₹2,340 kharch hue\""],
+        ])
+          SettingsContainer(
+            title: option[1],
+            description: option[2] == "" ? null : option[2],
+            icon: AiSettings.replyLanguage == option[0]
+                ? _icon(Icons.radio_button_checked_outlined,
+                    Icons.radio_button_checked_rounded)
+                : _icon(Icons.radio_button_unchecked_outlined,
+                    Icons.radio_button_unchecked_rounded),
+            onTap: () async {
+              await AiSettings.setReplyLanguage(option[0]);
+              setState(() {});
+            },
+          ),
         _sectionTitle("Voice"),
         SettingsContainer(
           title: "English and Hinglish",

@@ -116,6 +116,28 @@ const List<String> _weekdays = [
   "Sunday",
 ];
 
+/// Whether AI replies should be in Hinglish: chosen directly, or "auto" with
+/// the app itself set to Hinglish
+bool aiRepliesInHinglish(String replyLanguage, String appLocale) {
+  if (replyLanguage == "hinglish") return true;
+  if (replyLanguage == "en") return false;
+  return appLocale == "en_Hing";
+}
+
+/// Added to the end of an AI system prompt to set the reply language. Only
+/// the human-readable text changes; JSON keys and values stay as asked.
+String aiLanguageInstruction(bool hinglish) {
+  if (!hinglish) return "";
+  return "\n\nLanguage: write every human-readable reply in Hinglish, meaning "
+      "everyday Hindi written in English (Roman) letters, mixed with common "
+      "English words, the way people text in India. For example: "
+      "\"Is mahine Zomato pe ₹2,340 kharch hue, pichhle mahine se ₹400 zyada.\" "
+      "Do not use Devanagari script. Keep amounts with the ₹ sign and Indian "
+      "digit grouping. Keep any JSON structure, keys, category names, account "
+      "names and dates exactly as instructed above; only the wording you write "
+      "for the person changes.";
+}
+
 String buildAiSystemPrompt({
   required List<AiCategoryInfo> categories,
   required List<AiAccountInfo> accounts,

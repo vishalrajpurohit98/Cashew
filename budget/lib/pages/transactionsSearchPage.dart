@@ -1,3 +1,4 @@
+import 'package:budget/widgets/askInSearch.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/pages/transactionFilters.dart';
@@ -33,6 +34,8 @@ class TransactionsSearchPage extends StatefulWidget {
   @override
   State<TransactionsSearchPage> createState() => TransactionsSearchPageState();
 }
+
+final GlobalKey<AskInSearchState> askKey = GlobalKey();
 
 class TransactionsSearchPageState extends State<TransactionsSearchPage>
     with TickerProviderStateMixin {
@@ -345,6 +348,10 @@ class TransactionsSearchPageState extends State<TransactionsSearchPage>
                           setState(() {
                             searchFilters.searchQuery = value;
                           });
+                          // A question: ask the AI assistant
+                          if (looksLikeQuestion(value))
+                            Future.delayed(Duration(milliseconds: 50),
+                                () => askKey.currentState?.ask());
                         },
                         onChanged: (value) {
                           _debouncer.run(() {
@@ -417,6 +424,12 @@ class TransactionsSearchPageState extends State<TransactionsSearchPage>
                   ],
                 ),
               ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: AskInSearch(
+              key: askKey,
+              query: searchFilters.searchQuery ?? "",
             ),
           ),
           SliverToBoxAdapter(

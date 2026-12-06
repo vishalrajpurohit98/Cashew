@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:budget/database/tables.dart';
 import 'package:budget/pages/addTransactionPage.dart';
 import 'package:budget/struct/databaseGlobal.dart';
+import 'package:budget/struct/paymentCapture/billParser.dart';
+import 'package:budget/struct/paymentCapture/bills.dart';
 import 'package:budget/struct/paymentCapture/captureParser.dart';
 import 'package:budget/struct/paymentCapture/trustedPayees.dart';
 import 'package:budget/struct/settings.dart';
@@ -149,6 +151,56 @@ Future<void> _finishCapturedLines() async {
   if (taken != null && await taken.exists()) await taken.delete();
 }
 
+List<DetectedBill> _foundBills = [];
+List<({String? digits, String? name, double? amount})> _paidBillMessages = [];
+
+/// A bill reminder or a "bill paid" message: noted, and not read as a
+/// payment. Returns true if it was one of those.
+bool _readBill(String text, DateTime time, String id, {String sender = ""}) {
+  DetectedBill? bill =
+      parseBillMessage(text: text, time: time, id: id, sender: sender);
+  if (bill != null) {
+    _foundBills.add(bill);
+    return true;
+  }
+  var paid = parseBillPaid(text);
+  if (paid != null) {
+    _paidBillMessages.add(paid);
+    return true;
+  }
+  return false;
+}
+
+/// Looks through the last [days] days of SMS for bills (Bills page)
+Future<int> scanInboxForBills({int days = 60}) async {
+  if (!paymentCaptureSupported || !await hasSmsPermission()) return 0;
+  List<dynamic> messages =
+      await _channel.invokeMethod<List<dynamic>>("readSms", {
+            "since": DateTime.now()
+                .subtract(Duration(days: days))
+                .millisecondsSinceEpoch,
+            "limit": 1500,
+          }) ??
+          [];
+  _foundBills = [];
+  _paidBillMessages = [];
+  for (dynamic message in messages) {
+    Map map = Map.from(message);
+    if (!looksLikeBankSender(map["address"] ?? "")) continue;
+    _readBill(
+        map["body"] ?? "",
+        DateTime.fromMillisecondsSinceEpoch(map["date"]),
+        smsId(map["body"] ?? ""),
+        sender: map["address"] ?? "");
+  }
+  int added = await storeBills(_foundBills);
+  await markPaidBills(paidMessages: _paidBillMessages);
+  _foundBills = [];
+  _paidBillMessages = [];
+  await scheduleBillReminders();
+  return added;
+}
+
 /// Payments found by the latest scan (for the "payment detected" popup)
 List<DetectedPayment> lastFoundPayments = [];
 
@@ -213,6 +265,9 @@ Future<int> scanForPayments({bool background = false}) async {
         if (seen.contains(id)) continue;
         scannedIds.add(id);
         if (!looksLikeBankSender(map["address"] ?? "")) continue;
+        if (_readBill(map["body"] ?? "",
+            DateTime.fromMillisecondsSinceEpoch(map["date"]), id,
+            sender: map["address"] ?? "")) continue;
         DetectedPayment? payment = parsePaymentMessage(
           text: map["body"] ?? "",
           time: DateTime.fromMillisecondsSinceEpoch(map["date"]),
@@ -239,6 +294,9 @@ Future<int> scanForPayments({bool background = false}) async {
               : "n:" + (item["key"] ?? "").toString();
           if (seen.contains(id)) continue;
           scannedIds.add(id);
+          if (_readBill(item["text"] ?? "",
+              DateTime.fromMillisecondsSinceEpoch(item["time"]), id,
+              sender: item["title"] ?? "")) continue;
           DetectedPayment? payment = parsePaymentMessage(
             title: isSms ? "" : item["title"] ?? "",
             text: item["text"] ?? "",
@@ -253,6 +311,12 @@ Future<int> scanForPayments({bool background = false}) async {
     }
 
     _remember(scannedIds);
+    // Bills: store new ones, mark paid ones, and update reminders
+    await storeBills(_foundBills);
+    await markPaidBills(payments: found, paidMessages: _paidBillMessages);
+    _foundBills = [];
+    _paidBillMessages = [];
+    if (!background) scheduleBillReminders();
     if (!background) {
       // They're in the app now: clear the Android side's own alerts
       _channel.invokeMethod("cancelPaymentAlerts").catchError((_) {});
@@ -272,6 +336,8 @@ Future<int> scanForPayments({bool background = false}) async {
 
     // Trusted payees are added right away
     for (DetectedPayment payment in newOnes) {
+      // Refunds always ask first
+      if (payment.isRefund) continue;
       TrustedPayee? payee = trustedPayeeFor(payment.merchant);
       if (payee == null) continue;
       AddedPayment? added = await _addForTrustedPayee(payment, payee);
@@ -321,6 +387,7 @@ Future<void> Function(List<DetectedPayment> found)? onPaymentsCaptured;
 void startPaymentCapture() {
   if (!paymentCaptureSupported) return;
   _loadPending();
+  loadBills();
   syncCaptureOptions();
   _channel.setMethodCallHandler((call) async {
     if (call.method == "captured") {
@@ -410,6 +477,85 @@ Future<AddedPayment?> _addForTrustedPayee(
     print("Trusted payee add: " + e.toString());
     return null;
   }
+}
+
+/// The payment a refund or cashback belongs to: an expense before it,
+/// from the same payee if the names match (same amount first), otherwise
+/// one of exactly the same amount in the last 45 days
+Future<Transaction?> findRefundOriginal(DetectedPayment refund) async {
+  List<Transaction> expenses = await (database.select(database.transactions)
+        ..where((t) =>
+            t.income.equals(false) &
+            t.paid.equals(true) &
+            t.amount.isSmallerThanValue(0) &
+            t.dateCreated.isBiggerOrEqualValue(
+                refund.time.subtract(Duration(days: 120))) &
+            t.dateCreated.isSmallerOrEqualValue(refund.time))
+        ..orderBy([(t) => OrderingTerm.desc(t.dateCreated)]))
+      .get();
+  String name = payeeKey(refund.merchant);
+  String firstWord = name.split(" ").first;
+  bool sameName(Transaction t) {
+    String title = t.name.toLowerCase().trim();
+    if (name.isEmpty || title.isEmpty) return false;
+    return title.contains(firstWord) || name.contains(title.split(" ").first);
+  }
+
+  bool sameAmount(Transaction t) =>
+      (t.amount.abs() - refund.amount).abs() < 0.01;
+  for (Transaction t in expenses) if (sameName(t) && sameAmount(t)) return t;
+  for (Transaction t in expenses)
+    if (sameName(t) && t.amount.abs() > refund.amount) return t;
+  if (refund.kind == "refund")
+    for (Transaction t in expenses)
+      if (sameAmount(t) &&
+          refund.time.difference(t.dateCreated) < Duration(days: 45)) return t;
+  return null;
+}
+
+/// Takes a refund or cashback off the payment it belongs to, so it isn't
+/// counted as income: the payment's amount goes down and its note says why
+Future<void> applyRefund(DetectedPayment refund, Transaction original) async {
+  double remaining = original.amount.abs() - refund.amount;
+  if (remaining < 0) remaining = 0;
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ];
+  String what = refund.kind == "cashback" ? "Cashback" : "Refunded";
+  String line = what +
+      " ₹" +
+      (refund.amount == refund.amount.roundToDouble()
+          ? refund.amount.toStringAsFixed(0)
+          : refund.amount.toStringAsFixed(2)) +
+      " on " +
+      refund.time.day.toString() +
+      " " +
+      months[refund.time.month - 1] +
+      " (was ₹" +
+      original.amount.abs().toStringAsFixed(
+          original.amount == original.amount.roundToDouble() ? 0 : 2) +
+      ")";
+  await database.createOrUpdateTransaction(
+    original.copyWith(
+      amount: -remaining,
+      note: original.note.trim().isEmpty
+          ? line
+          : original.note.trim() + "\n" + line,
+      dateTimeModified: Value(DateTime.now()),
+    ),
+  );
+  dismissPayment(refund);
 }
 
 /// Undo of an automatic or notification add: delete the transaction, put the

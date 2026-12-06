@@ -28,6 +28,7 @@ class AiSettings {
   static const String _customBaseUrl = "aiCustomBaseUrl";
   static const String _voiceLocale = "aiVoiceLocale";
   static const String _speakReplies = "aiSpeakReplies";
+  static const String _replyLanguage = "aiReplyLanguage";
 
   static AiProvider get provider =>
       aiProviderById(sharedPreferences.getString(_provider));
@@ -64,6 +65,15 @@ class AiSettings {
       sharedPreferences.getBool(_speakReplies) ?? true;
   static Future<void> setSpeakReplies(bool value) =>
       sharedPreferences.setBool(_speakReplies, value);
+
+  /// "auto" (Hinglish when the app is in Hinglish), "en" or "hinglish"
+  static String get replyLanguage =>
+      sharedPreferences.getString(_replyLanguage) ?? "auto";
+  static Future<void> setReplyLanguage(String value) =>
+      sharedPreferences.setString(_replyLanguage, value);
+
+  static bool get repliesInHinglish => aiRepliesInHinglish(
+      replyLanguage, appStateSettings["locale"]?.toString() ?? "");
 
   static bool get isConfigured {
     AiProvider current = provider;
@@ -141,11 +151,12 @@ Future<String> _buildSystemPrompt(AllWallets allWallets) async {
   TransactionWallet? selected =
       allWallets.indexedByPk[appStateSettings["selectedWalletPk"]];
   return buildAiSystemPrompt(
-    categories: categories,
-    accounts: accounts,
-    defaultAccount: selected?.name ?? allWallets.list.first.name,
-    today: DateTime.now(),
-  );
+        categories: categories,
+        accounts: accounts,
+        defaultAccount: selected?.name ?? allWallets.list.first.name,
+        today: DateTime.now(),
+      ) +
+      aiLanguageInstruction(AiSettings.repliesInHinglish);
 }
 
 Future<TransactionCategory?> _categoryFromTitle(String title,

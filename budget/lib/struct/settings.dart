@@ -342,7 +342,11 @@ void openLanguagePicker(BuildContext context) {
           RadioItems(
             items: [
               "System",
-              for (String localeKey in supportedLocales.keys) localeKey,
+              // Hinglish sits next to English rather than at the end
+              "en",
+              "en_Hing",
+              for (String localeKey in supportedLocales.keys)
+                if (localeKey != "en" && localeKey != "en_Hing") localeKey,
             ],
             initial: appStateSettings["locale"].toString(),
             displayFilter: languageDisplayFilter,

@@ -13,6 +13,7 @@ class DetectedPayment {
     this.merchant,
     this.accountDigits,
     this.bank,
+    this.kind,
   });
 
   final String id;
@@ -28,6 +29,10 @@ class DetectedPayment {
   final String? accountDigits;
   // Bank named in the message, e.g. "Kotak"
   final String? bank;
+  // "refund" or "cashback" for money coming back; null otherwise
+  final String? kind;
+
+  bool get isRefund => kind != null && !isDebit;
 
   Map<String, dynamic> toJson() => {
         "id": id,
@@ -39,6 +44,7 @@ class DetectedPayment {
         "merchant": merchant,
         "accountDigits": accountDigits,
         "bank": bank,
+        if (kind != null) "kind": kind,
       };
 
   static DetectedPayment fromJson(Map<String, dynamic> json) => DetectedPayment(
@@ -51,8 +57,15 @@ class DetectedPayment {
         merchant: json["merchant"],
         accountDigits: json["accountDigits"],
         bank: json["bank"],
+        kind: json["kind"],
       );
 }
+
+final RegExp _refundWords = RegExp(
+  r"\b(refund(ed)?|reversal|reversed|reverted|chargeback)\b",
+  caseSensitive: false,
+);
+final RegExp _cashbackWords = RegExp(r"\bcash ?back\b", caseSensitive: false);
 
 const Map<String, String> captureAppNames = {
   "com.google.android.apps.nbu.paisa.user": "Google Pay",
@@ -197,6 +210,11 @@ String? _merchant(String text, bool isDebit) {
               r"\b(?:from|by)\s+(?:vpa\s+)?([A-Za-z0-9][A-Za-z0-9 &.'@_\-]{1,40}?)" +
                   _stop,
               caseSensitive: false),
+          // Refunds: "refund for your order with Myntra"
+          RegExp(
+              r"\border\s+(?:with|from|on|at)\s+([A-Za-z0-9][A-Za-z0-9 &.'\-]{1,40}?)" +
+                  _stop,
+              caseSensitive: false),
         ];
   for (RegExp pattern in patterns) {
     for (RegExpMatch match in pattern.allMatches(text)) {
@@ -274,6 +292,13 @@ DetectedPayment? parsePaymentMessage({
     merchant: merchant,
     accountDigits: digits,
     bank: _bankIn(all),
+    kind: isDebit
+        ? null
+        : _refundWords.hasMatch(all)
+            ? "refund"
+            : _cashbackWords.hasMatch(all)
+                ? "cashback"
+                : null,
   );
 }
 
@@ -311,6 +336,7 @@ List<DetectedPayment> mergeDuplicates(List<DetectedPayment> payments,
         merchant: p.merchant,
         accountDigits: k.accountDigits ?? p.accountDigits,
         bank: k.bank ?? p.bank,
+        kind: k.kind ?? p.kind,
       );
     }
   }

@@ -190,8 +190,9 @@ class _DetectedPaymentsPageState extends State<DetectedPaymentsPage>
   }
 
   Future<void> addAllReady() async {
+    // Refunds are applied one by one, to the right payment
     List<DetectedPayment> ready = pendingPayments.value
-        .where((p) => choices[p.id]?.ready == true)
+        .where((p) => choices[p.id]?.ready == true && !p.isRefund)
         .toList();
     for (DetectedPayment payment in ready) {
       _Choice choice = choices[payment.id]!;
@@ -434,6 +435,10 @@ class _DetectedPaymentCardState extends State<_DetectedPaymentCard> {
   bool rememberRule = false;
   bool showMessage = false;
   bool adding = false;
+  // Refunds and cashback: the payment they belong to, and whether to add
+  // them as income instead
+  Transaction? refundOriginal;
+  bool refundAsIncome = false;
 
   @override
   void initState() {
@@ -460,12 +465,70 @@ class _DetectedPaymentCardState extends State<_DetectedPaymentCard> {
                 .indexedByPk[appStateSettings["selectedWalletPk"]];
     TransactionCategory? suggestedCategory =
         await suggestCategory(widget.payment.merchant);
+    Transaction? original = widget.payment.isRefund
+        ? await findRefundOriginal(widget.payment)
+        : null;
     if (!mounted) return;
     setState(() {
       wallet = suggestedWallet;
       if (!pickedCategory) category = suggestedCategory;
+      refundOriginal = original;
     });
     report();
+  }
+
+  Future<void> applyThisRefund() async {
+    if (refundOriginal == null || adding) return;
+    setState(() => adding = true);
+    await applyRefund(widget.payment, refundOriginal!);
+    savingHapticFeedback();
+    openSnackbar(SnackbarMessage(
+      title: (widget.payment.kind == "cashback" ? "Cashback" : "Refund") +
+          " taken off " +
+          (refundOriginal!.name.trim().isEmpty
+              ? "the payment"
+              : refundOriginal!.name.trim()),
+      description: "It won't count as income",
+      icon: Icons.undo_rounded,
+    ));
+  }
+
+  Widget refundBox(AllWallets allWallets) {
+    Transaction original = refundOriginal!;
+    return Container(
+      margin: const EdgeInsetsDirectional.only(top: 6),
+      padding: const EdgeInsetsDirectional.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.undo_rounded,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSecondaryContainer),
+          SizedBox(width: 10),
+          Expanded(
+            child: TextFont(
+              text: (widget.payment.kind == "cashback"
+                      ? "Cashback on "
+                      : "Refund for ") +
+                  (original.name.trim().isEmpty
+                      ? "a payment"
+                      : original.name.trim()) +
+                  " · " +
+                  convertToMoney(allWallets, original.amount.abs()) +
+                  " on " +
+                  getWordedDateShort(original.dateCreated) +
+                  ". Applying it lowers that payment instead of counting as income.",
+              fontSize: 13.5,
+              maxLines: 4,
+              textColor: Theme.of(context).colorScheme.onSecondaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> pickCategory() async {
@@ -639,71 +702,109 @@ class _DetectedPaymentCardState extends State<_DetectedPaymentCard> {
                   textColor: softTextColor(context),
                 ),
               ),
-            SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                chip(
-                  leading: category == null
-                      ? Icon(Icons.help_outline_rounded,
-                          size: 22, color: getColor(context, "warningOrange"))
-                      : CategoryIcon(
-                          category: category,
-                          categoryPk: category!.categoryPk,
-                          size: 16,
-                          sizePadding: 6,
-                          margin: EdgeInsetsDirectional.zero,
-                          borderRadius: 100,
-                          canEditByLongPress: false,
-                        ),
-                  label: category?.name ?? "Choose category",
-                  onTap: pickCategory,
-                  warn: category == null,
-                ),
-                chip(
-                  leading: Icon(
-                      _icon(Icons.account_balance_wallet_outlined,
-                          Icons.account_balance_wallet_rounded),
-                      size: 20),
-                  label: wallet?.name ?? "Choose account",
-                  onTap: pickWallet,
-                  warn: wallet == null,
-                ),
-              ],
-            ),
-            if (pickedCategory && category != null && title.text.trim() != "")
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsetsDirectional.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: rememberRule,
-                onChanged: (value) {
-                  setState(() => rememberRule = value == true);
-                  report();
-                },
-                title: Text("Always use " +
-                    category!.name +
-                    " for \"" +
-                    title.text.trim() +
-                    "\""),
+            if (payment.isRefund &&
+                refundOriginal != null &&
+                !refundAsIncome) ...[
+              refundBox(allWallets),
+              SizedBox(height: 6),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () => dismissPayment(payment),
+                    child: Text("Dismiss"),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => refundAsIncome = true),
+                    child: Text("Add as income"),
+                  ),
+                  Spacer(),
+                  Button(
+                    label: "Apply refund",
+                    icon: Icons.undo_rounded,
+                    disabled: adding,
+                    onTap: applyThisRefund,
+                  ),
+                ],
               ),
-            SizedBox(height: 6),
-            Row(
-              children: [
-                TextButton(
-                  onPressed: () => dismissPayment(payment),
-                  child: Text("Dismiss"),
+            ] else ...[
+              if (payment.isRefund && refundOriginal == null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: 4),
+                  child: TextFont(
+                    text: "No matching payment found for this " +
+                        (payment.kind ?? "refund") +
+                        ". Add it as income, or dismiss it.",
+                    fontSize: 12.5,
+                    maxLines: 3,
+                    textColor: getColor(context, "warningOrange"),
+                  ),
                 ),
-                Spacer(),
-                Button(
-                  label: payment.isDebit ? "Add expense" : "Add income",
-                  icon: _icon(Icons.add_outlined, Icons.add_rounded),
-                  disabled: category == null || wallet == null || adding,
-                  onTap: add,
+              SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  chip(
+                    leading: category == null
+                        ? Icon(Icons.help_outline_rounded,
+                            size: 22, color: getColor(context, "warningOrange"))
+                        : CategoryIcon(
+                            category: category,
+                            categoryPk: category!.categoryPk,
+                            size: 16,
+                            sizePadding: 6,
+                            margin: EdgeInsetsDirectional.zero,
+                            borderRadius: 100,
+                            canEditByLongPress: false,
+                          ),
+                    label: category?.name ?? "Choose category",
+                    onTap: pickCategory,
+                    warn: category == null,
+                  ),
+                  chip(
+                    leading: Icon(
+                        _icon(Icons.account_balance_wallet_outlined,
+                            Icons.account_balance_wallet_rounded),
+                        size: 20),
+                    label: wallet?.name ?? "Choose account",
+                    onTap: pickWallet,
+                    warn: wallet == null,
+                  ),
+                ],
+              ),
+              if (pickedCategory && category != null && title.text.trim() != "")
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsetsDirectional.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: rememberRule,
+                  onChanged: (value) {
+                    setState(() => rememberRule = value == true);
+                    report();
+                  },
+                  title: Text("Always use " +
+                      category!.name +
+                      " for \"" +
+                      title.text.trim() +
+                      "\""),
                 ),
-              ],
-            ),
+              SizedBox(height: 6),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () => dismissPayment(payment),
+                    child: Text("Dismiss"),
+                  ),
+                  Spacer(),
+                  Button(
+                    label: payment.isDebit ? "Add expense" : "Add income",
+                    icon: _icon(Icons.add_outlined, Icons.add_rounded),
+                    disabled: category == null || wallet == null || adding,
+                    onTap: add,
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

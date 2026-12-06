@@ -1,3 +1,4 @@
+import 'package:budget/struct/hinglish.dart';
 import 'package:budget/pages/creditDebtTransactionsPage.dart';
 import 'package:budget/pages/objectivesListPage.dart';
 import 'package:budget/pages/subscriptionsPage.dart';
@@ -73,11 +74,11 @@ class RecurringPage extends StatelessWidget {
       labels: ["Repeating", "Scheduled"],
       icons: [Icons.autorenew_rounded, Icons.event_rounded],
       pages: [
-        (header) => SubscriptionsPage(header: header, title: "Recurring"),
+        (header) => SubscriptionsPage(header: header, title: hing("Recurring")),
         (header) => UpcomingOverdueTransactions(
               overdueTransactions: null,
               header: header,
-              title: "Recurring",
+              title: hing("Recurring"),
             ),
       ],
     );
@@ -99,12 +100,12 @@ class GoalsAndLoansPage extends StatelessWidget {
         (header) => ObjectivesListPage(
               backButton: true,
               header: header,
-              title: "Goals & loans",
+              title: hing("Goals & loans"),
             ),
         (header) => CreditDebtTransactions(
               isCredit: null,
               header: header,
-              title: "Goals & loans",
+              title: hing("Goals & loans"),
             ),
       ],
     );
